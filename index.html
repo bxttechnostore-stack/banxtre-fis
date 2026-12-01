@@ -112,6 +112,8 @@ body.rol-eleman .satir [data-alan=fiyat]{display:none}
 body.salt .satir button,body.salt #satir-ekle{display:none}
 body.salt .satir{grid-template-columns:1fr 120px}
 body.rol-eleman:not(.salt) .tezgah{display:none}
+body.gizli .tezgah,body.gizli .satir [data-alan=fiyat]{display:none!important}
+body.gizli .satir{grid-template-columns:1fr!important}
 .istasyon{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .lamba{padding:22px;background:#111316;color:#fff;font-size:26px;font-weight:800;text-align:center}
 .lamba.kapali{background:var(--hata)}
@@ -499,6 +501,9 @@ function indir(blob,ad){const a=document.createElement('a'),u=URL.createObjectUR
 function sor(metin,evet='Devam et'){return new Promise(c=>{const d=$('onay');$('onay-metin').textContent=metin;$('onay-evet').textContent=evet;$('onay-evet').onclick=()=>{d.close();c(true);};$('onay-hayir').onclick=()=>{d.close();c(false);};d.oncancel=()=>c(false);d.showModal();});}
 function dosyaAdi(f,uz){const tr={ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',Ç:'C',Ğ:'G',İ:'I',Ö:'O',Ş:'S',Ü:'U'};const m=[f.marka,f.model].filter(Boolean).join('-').replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>tr[c]).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'BANXTRE_Fis_'+f.tarih+(m?'_'+m:'')+'.'+uz;}
 const adMotor=d=>[d.marka,d.model].filter(Boolean).join(' ');
+/* Eleman tutarları yalnızca fişin günü görür (fiş tarihi veya son işlem bugünse). Yönetici her zaman görür. */
+const gunOf=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const tutarGorunur=k=>rol==='sahip'||!k||k.tarih===bugun()||gunOf(k.guncellendi)===bugun()||gunOf(k.basildi)===bugun();
 const satirlarOf=d=>d.satirlar||(d.adlar||[]).map(ad=>({ad,kurus:null}));
 function fisAlani(d){return {marka:d.marka||'',model:d.model||'',gelis:d.gelis||'',tarih:d.tarih||'',satirlar:satirlarOf(d),toplam:d.toplam||0,indirimli:d.indirimli??null,nakit:d.nakit??null,kart:d.kart??null,nakitOzel:d.nakitOzel??null};}
 async function kanvas300(islemler){const c=document.createElement('canvas');c.width=1772;c.height=1181;cizKanvas(c,islemler);return c;}
@@ -583,20 +588,22 @@ function hazir(tam){ // tam=true: tüm fiyatlar şart
   }
   return d;
 }
-function formuDoldur(d){
+function formuDoldur(d,gizli){
   $('marka').value=d.marka||'';$('model').value=d.model||'';$('gelis').value=d.gelis||'';$('tarih').value=d.tarih||'';
   satirKutu.textContent='';
-  satirlarOf(d).forEach(s=>satirEkle(s.ad,s.kurus==null?'':paraYaz(s.kurus)));
+  satirlarOf(d).forEach(s=>satirEkle(s.ad,gizli||s.kurus==null?'':paraYaz(s.kurus)));
   if(!satirKutu.children.length)satirEkle();
-  for(const n of PARA)$(n).value=d[n]==null?'':paraYaz(d[n]);
+  for(const n of PARA)$(n).value=gizli||d[n]==null?'':paraYaz(d[n]);
 }
 function fisAc(d){
-  acik=d;formuDoldur(d||{gelis:bugun(),tarih:bugun()});
+  const gizli=rol==='eleman'&&!!d&&!!d.satirlar&&!tutarGorunur(d);
+  acik=d;formuDoldur(d||{gelis:bugun(),tarih:bugun()},gizli);
+  document.body.classList.toggle('gizli',gizli);
   const salt=rol==='eleman'&&d&&(d.durum!=='fiyat'||!!d.satirlar);
   document.body.classList.toggle('salt',!!salt);
   document.querySelectorAll('#e-fis .form input').forEach(i=>i.disabled=!!salt);
   $('fis-bilgi').hidden=!d;
-  if(d)$('fis-bilgi-metin').textContent=adMotor(d)+' · '+trTarih(d.gelis)+' · '+DURUM[d.durum];
+  if(d)$('fis-bilgi-metin').textContent=adMotor(d)+' · '+trTarih(d.gelis)+' · '+DURUM[d.durum]+(gizli?' · Tutarlar gizli':'');
   $('d-eleman').hidden=rol!=='eleman'||!!salt;
   $('gonder').textContent=d?'Değişiklikleri gönder':'Fiyat için gönder';
   $('onayla').textContent=d&&d.durum==='basildi'?'Tekrar yazdır':d&&d.durum==='yazdir'?'Yazıcı sırasında':'Onayla ve yazdır';
@@ -653,6 +660,8 @@ $('sil').onclick=async()=>{
 
 /* ---------- Ekranlar ---------- */
 function ekran(ad){
+  if((ad==='rapor'||ad==='ayar')&&rol!=='sahip')ad=rol==='yazici'?'yazici':'liste';
+  if(ad!=='fis')document.body.classList.remove('gizli');
   for(const e of ['giris','liste','fis','rapor','ayar','yazici'])$('e-'+e).hidden=e!==ad;
   $('ust').hidden=ad==='giris';
   for(const [m,c] of [['m-liste',ad==='liste'],['m-yeni',ad==='fis'&&!acik],['m-rapor',ad==='rapor'],['m-ayar',ad==='ayar']]){if(c)$(m).setAttribute('aria-current','page');else $(m).removeAttribute('aria-current');}
@@ -683,7 +692,7 @@ function listele(){
     const t=document.createElement('tr');t.className='liste-sat';
     const h=(s,c)=>{const d=document.createElement('td');d.textContent=s;if(c)d.className=c;t.append(d);return d;};
     const dd=h('');const p=document.createElement('span');p.className='durum '+k.durum;p.textContent=DURUM[k.durum]||k.durum;dd.append(p);
-    h(trTarih(k.gelis));h(k.marka);h(k.model);h(satirlarOf(k).length,'sayi');h(k.durum==='fiyat'&&!k.toplam?'':tl(k.toplam||0),'sayi');
+    h(trTarih(k.gelis));h(k.marka);h(k.model);h(satirlarOf(k).length,'sayi');h(k.durum==='fiyat'&&!k.toplam?'':tutarGorunur(k)?tl(k.toplam||0):'—','sayi');
     h(k.indirimli==null?'':tl(k.indirimli),'sayi sadece-sahip');h('');
     t.onclick=()=>{const r=fisler.find(x=>x.id===k.id);if(r)fisAc(r);};
     g.append(t);
