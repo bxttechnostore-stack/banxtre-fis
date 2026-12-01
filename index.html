@@ -501,9 +501,10 @@ function indir(blob,ad){const a=document.createElement('a'),u=URL.createObjectUR
 function sor(metin,evet='Devam et'){return new Promise(c=>{const d=$('onay');$('onay-metin').textContent=metin;$('onay-evet').textContent=evet;$('onay-evet').onclick=()=>{d.close();c(true);};$('onay-hayir').onclick=()=>{d.close();c(false);};d.oncancel=()=>c(false);d.showModal();});}
 function dosyaAdi(f,uz){const tr={ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',Ç:'C',Ğ:'G',İ:'I',Ö:'O',Ş:'S',Ü:'U'};const m=[f.marka,f.model].filter(Boolean).join('-').replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>tr[c]).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'BANXTRE_Fis_'+f.tarih+(m?'_'+m:'')+'.'+uz;}
 const adMotor=d=>[d.marka,d.model].filter(Boolean).join(' ');
-/* Eleman tutarları yalnızca fişin günü görür (fiş tarihi veya son işlem bugünse). Yönetici her zaman görür. */
+/* Eleman bir fişi yalnızca gönderildiği gün görür ve değiştirir; ertesi gün tutar gizli, düzenleme ve silme kapalı. Yönetici her zaman görür. */
 const gunOf=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-const tutarGorunur=k=>rol==='sahip'||!k||k.tarih===bugun()||gunOf(k.guncellendi)===bugun()||gunOf(k.basildi)===bugun();
+const bugunku=k=>!k||k.tarih===bugun()||gunOf(k.olusturuldu)===bugun();
+const tutarGorunur=k=>rol==='sahip'||bugunku(k);
 const satirlarOf=d=>d.satirlar||(d.adlar||[]).map(ad=>({ad,kurus:null}));
 function fisAlani(d){return {marka:d.marka||'',model:d.model||'',gelis:d.gelis||'',tarih:d.tarih||'',satirlar:satirlarOf(d),toplam:d.toplam||0,indirimli:d.indirimli??null,nakit:d.nakit??null,kart:d.kart??null,nakitOzel:d.nakitOzel??null};}
 async function kanvas300(islemler){const c=document.createElement('canvas');c.width=1772;c.height=1181;cizKanvas(c,islemler);return c;}
@@ -596,19 +597,19 @@ function formuDoldur(d,gizli){
   for(const n of PARA)$(n).value=gizli||d[n]==null?'':paraYaz(d[n]);
 }
 function fisAc(d){
-  const gizli=rol==='eleman'&&!!d&&!!d.satirlar&&!tutarGorunur(d);
+  const eski=rol==='eleman'&&!!d&&!bugunku(d), gizli=eski;
   acik=d;formuDoldur(d||{gelis:bugun(),tarih:bugun()},gizli);
   document.body.classList.toggle('gizli',gizli);
-  const salt=rol==='eleman'&&d&&(d.durum!=='fiyat'||!!d.satirlar);
+  const salt=rol==='eleman'&&d&&(eski||d.durum!=='fiyat'||!!d.satirlar);
   document.body.classList.toggle('salt',!!salt);
   document.querySelectorAll('#e-fis .form input').forEach(i=>i.disabled=!!salt);
   $('fis-bilgi').hidden=!d;
-  if(d)$('fis-bilgi-metin').textContent=adMotor(d)+' · '+trTarih(d.gelis)+' · '+DURUM[d.durum]+(gizli?' · Tutarlar gizli':'');
+  if(d)$('fis-bilgi-metin').textContent=adMotor(d)+' · '+trTarih(d.gelis)+' · '+DURUM[d.durum]+(eski?' · Geçmiş fiş: görüntüleme':'');
   $('d-eleman').hidden=rol!=='eleman'||!!salt;
   $('gonder').textContent=d?'Değişiklikleri gönder':'Fiyat için gönder';
   $('onayla').textContent=d&&d.durum==='basildi'?'Tekrar yazdır':d&&d.durum==='yazdir'?'Yazıcı sırasında':'Onayla ve yazdır';
   $('onayla').disabled=!!(d&&d.durum==='yazdir');
-  $('sil').hidden=!d;
+  $('sil').hidden=!d||eski;
   ekran('fis');taban=ozetle();guncelle(true);
 }
 document.addEventListener('input',e=>{if(e.target.closest('#e-fis'))guncelle();});
@@ -625,6 +626,7 @@ async function kaydetSahip(f,durum){
 }
 function veriHatasi(e){console.error(e);tost(navigator.onLine?'İşlem kaydedilemedi. Sayfayı yenileyip tekrar deneyin.':'İnternet bağlantısı yok. Bağlantı gelince tekrar deneyin.');}
 $('gonder').onclick=async()=>{
+  if(acik&&rol==='eleman'&&!bugunku(acik)){tost('Geçmiş günün fişi değiştirilemez');return;}
   const d=hazir(false);if(!d)return;const f=d.f,s=new Date().toISOString();
   const o={marka:f.marka,model:f.model,gelis:f.gelis,tarih:f.tarih,adlar:f.satirlar.map(x=>x.ad),durum:'fiyat',olusturan:'eleman',guncellendi:s};
   try{
@@ -646,7 +648,7 @@ $('onayla').onclick=async()=>{
   try{
     const k=await kaydetSahip(d.f,'yazdir');taban=ozetle();
     let ok=true;
-    if(ilk&&k.olusturan==='eleman')ok=await bildir('eleman','Fiyatlar girildi: '+adMotor(d.f)+'\nToplam: '+tl(d.f.toplam)+(d.f.indirimli!=null?'\nİndirimli: '+tl(d.f.indirimli):'')+'\nFiş yazıcıya gönderildi.\n'+fisBag(k.id));
+    if(ilk&&k.olusturan==='eleman')ok=await bildir('eleman','Fiyatlar girildi: '+adMotor(d.f)+'\nFiş yazıcıya gönderildi.\n'+fisBag(k.id));
     tost(ok?'Fiş yazıcıya gönderildi':'Fiş yazıcıya gönderildi ama elemana bildirim gitmedi');
     fisAc(null);ekran('liste');
   }catch(e){veriHatasi(e);}
@@ -654,6 +656,7 @@ $('onayla').onclick=async()=>{
 $('pdf').onclick=async()=>{const d=hazir(true);if(!d)return;indir(pdfUret(d.y.islemler,'Banxtre Servis Fişi'),dosyaAdi(d.f,'pdf'));};
 $('png').onclick=async()=>{const d=hazir(true);if(!d)return;indir(await pngUret(await kanvas300(d.y.islemler)),dosyaAdi(d.f,'png'));};
 $('sil').onclick=async()=>{
+  if(acik&&rol==='eleman'&&!bugunku(acik)){tost('Geçmiş günün fişi silinemez');return;}
   if(!acik||!await sor(adMotor(acik)+' fişi kalıcı olarak silinsin mi?','Sil'))return;
   try{await Veri.fisSil(acik.id);taban=ozetle();acik=null;ekran('liste');tost('Fiş silindi');}catch(e){veriHatasi(e);}
 };
