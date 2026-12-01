@@ -120,6 +120,15 @@ body.rol-eleman:not(.salt) .tezgah{display:none}
 .ayar{max-width:620px;display:flex;flex-direction:column;gap:14px}
 .ayar select{width:100%;padding:8px;font-size:16px;border:1px solid var(--cizgi);background:#fff}
 .uyari-seridi{background:#fff4d6;border-left:4px solid #b98900;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.arac select{width:100%;padding:8px 9px;border:1px solid var(--cizgi);background:#fff;font-size:17px;border-radius:0}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px}
+.kart{background:var(--yuzey);border:1px solid var(--cizgi);padding:12px 14px}
+.kart span{display:block;font-size:13px;color:var(--ikincil);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.kart b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+.kart small{display:block;font-size:13px;color:var(--ikincil);margin-top:2px}
+.kart.ana{background:var(--murekkep);color:#fff;border-color:var(--murekkep)}
+.kart.ana span,.kart.ana small{color:#fff;opacity:.85}
+tfoot td{font-weight:800;border-top:2px solid var(--murekkep);background:#f4f5f7}
 @media (max-width:640px){main{padding:12px 12px 28px}.tablo-kap td,.tablo-kap th{padding:7px 8px}}
 </style>
 </head>
@@ -129,6 +138,7 @@ body.rol-eleman:not(.salt) .tezgah{display:none}
   <nav id="menu">
     <button id="m-liste">Fişler <span id="bekleyen" class="rozet" hidden></span></button>
     <button id="m-yeni">Yeni fiş</button>
+    <button id="m-rapor" class="sadece-sahip">Rapor</button>
     <button id="m-ayar" class="sadece-sahip">Ayarlar</button>
     <button id="m-cikis">Çıkış</button>
   </nav>
@@ -215,6 +225,32 @@ body.rol-eleman:not(.salt) .tezgah{display:none}
       <button class="dugme" id="png" type="button">PNG indir</button>
     </div>
     <div class="cikti"><button class="dugme tehlike" id="sil" type="button" hidden>Fişi sil</button></div>
+  </div>
+</section>
+
+<section id="e-rapor" hidden>
+  <div class="arac">
+    <label class="alan">Başlangıç<input type="date" id="r-bas"></label>
+    <label class="alan">Bitiş<input type="date" id="r-bit"></label>
+    <label class="alan">Hangi tarihe göre<select id="r-tur"><option value="tarih">Fiş tarihi</option><option value="gelis">Geldiği tarih</option></select></label>
+    <div class="sag">
+      <button class="dugme" id="r-buay" type="button">Bu ay</button>
+      <button class="dugme" id="r-gecen" type="button">Geçen ay</button>
+    </div>
+  </div>
+  <div class="kartlar">
+    <div class="kart ana"><span>Dönem toplamı</span><b id="r-toplam">0 TL</b><small>İndirimli varsa indirimli, yoksa normal toplam</small></div>
+    <div class="kart"><span>Fiş sayısı</span><b id="r-adet">0</b><small id="r-adet-alt"></small></div>
+    <div class="kart"><span>Yapılan indirim</span><b id="r-indirim">0 TL</b><small id="r-indirim-alt"></small></div>
+  </div>
+  <p class="ozet" id="r-not"></p>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th>Fiş tarihi</th><th>Geldiği tarih</th><th>Marka</th><th>Model</th><th class="sayi">Normal toplam</th><th class="sayi">İndirimli</th><th class="sayi">Hesaba giren</th></tr></thead>
+      <tbody id="r-govde"></tbody>
+      <tfoot id="r-alt"></tfoot>
+    </table>
+    <div class="bos" id="r-bos" hidden>Bu tarih aralığında fiyatı girilmiş fiş yok.</div>
   </div>
 </section>
 
@@ -617,15 +653,17 @@ $('sil').onclick=async()=>{
 
 /* ---------- Ekranlar ---------- */
 function ekran(ad){
-  for(const e of ['giris','liste','fis','ayar','yazici'])$('e-'+e).hidden=e!==ad;
+  for(const e of ['giris','liste','fis','rapor','ayar','yazici'])$('e-'+e).hidden=e!==ad;
   $('ust').hidden=ad==='giris';
-  for(const [m,c] of [['m-liste',ad==='liste'],['m-yeni',ad==='fis'&&!acik],['m-ayar',ad==='ayar']]){if(c)$(m).setAttribute('aria-current','page');else $(m).removeAttribute('aria-current');}
+  for(const [m,c] of [['m-liste',ad==='liste'],['m-yeni',ad==='fis'&&!acik],['m-rapor',ad==='rapor'],['m-ayar',ad==='ayar']]){if(c)$(m).setAttribute('aria-current','page');else $(m).removeAttribute('aria-current');}
   if(ad==='liste')listele();
   if(ad==='ayar')ayarYukle();
+  if(ad==='rapor')raporla();
 }
 async function ayrilabilir(){return !degisti()||await sor('Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?');}
 $('m-liste').onclick=async()=>{if(await ayrilabilir()){taban=ozetle();ekran('liste');}};
 $('m-yeni').onclick=async()=>{if(await ayrilabilir())fisAc(null);};
+$('m-rapor').onclick=async()=>{if(await ayrilabilir()){taban=ozetle();ekran('rapor');}};
 $('m-ayar').onclick=async()=>{if(await ayrilabilir()){taban=ozetle();ekran('ayar');}};
 $('m-cikis').onclick=async()=>{if(await ayrilabilir())Veri.cikis();};
 window.addEventListener('beforeunload',e=>{if(degisti()){e.preventDefault();e.returnValue='';}});
@@ -660,7 +698,7 @@ function veriGeldi(l){
   fisler=l;
   const n=l.filter(k=>k.durum==='fiyat').length,r=$('bekleyen');
   r.hidden=rol!=='sahip'||!n;r.textContent=n;document.title=(rol==='sahip'&&n?'('+n+') ':'')+'Banxtre Servis Fişi';
-  oneriler();if(!$('e-liste').hidden)listele();
+  oneriler();if(!$('e-liste').hidden)listele();if(!$('e-rapor').hidden)raporla();
   if(acik){const g=l.find(x=>x.id===acik.id);if(g&&g.durum!==acik.durum&&!degisti())fisAc(g);}
   bagIzle();
 }
@@ -678,6 +716,45 @@ $('csv').onclick=()=>{
   indir(new Blob(['﻿'+sat.map(r=>r.map(hucre).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'BANXTRE_Kayitlar_'+bugun()+'.csv');
 };
 $('yedek').onclick=()=>indir(new Blob([JSON.stringify({uygulama:'banxtre-fis',surum:2,tarih:new Date().toISOString(),kayitlar:fisler},null,1)],{type:'application/json'}),'BANXTRE_Yedek_'+bugun()+'.json');
+
+/* ---------- Rapor: tutar üretmez, yalnızca girilmiş tutarları toplar ---------- */
+const gunYaz=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function ayAralik(kayma){const n=new Date(),b=new Date(n.getFullYear(),n.getMonth()+kayma,1),s=kayma?new Date(n.getFullYear(),n.getMonth()+kayma+1,0):n;$('r-bas').value=gunYaz(b);$('r-bit').value=gunYaz(s);raporla();}
+const hesabaGiren=k=>k.indirimli!=null?k.indirimli:(k.toplam||0);
+function raporla(){
+  if(!$('r-bas').value&&!$('r-bit').value){const n=new Date();$('r-bas').value=gunYaz(new Date(n.getFullYear(),n.getMonth(),1));$('r-bit').value=gunYaz(n);}
+  const b=$('r-bas').value,s=$('r-bit').value,tur=$('r-tur').value;
+  const aralik=fisler.filter(k=>{const t=k[tur]||'';return t&&(!b||t>=b)&&(!s||t<=s);});
+  const l=aralik.filter(k=>k.durum!=='fiyat').sort((x,y)=>(x[tur]||'').localeCompare(y[tur]||'')||(x.olusturuldu||'').localeCompare(y.olusturuldu||''));
+  const bekleyen=aralik.length-l.length, ind=l.filter(k=>k.indirimli!=null);
+  const normal=l.reduce((t,k)=>t+(k.toplam||0),0), toplam=l.reduce((t,k)=>t+hesabaGiren(k),0);
+  $('r-toplam').textContent=tl(toplam);
+  $('r-adet').textContent=l.length;
+  $('r-adet-alt').textContent=ind.length+' indirimli, '+(l.length-ind.length)+' normal fiyatlı';
+  $('r-indirim').textContent=tl(normal-toplam);
+  $('r-indirim-alt').textContent='Normal toplamların tamamı: '+tl(normal);
+  const not=[];
+  if(b&&s&&b>s)not.push('Başlangıç tarihi bitişten sonra. Tarihleri kontrol edin.');
+  if(bekleyen)not.push(bekleyen+' fiş hâlâ fiyat bekliyor, toplama dahil edilmedi.');
+  if(fisler.length>=500)not.push('Sistem son 500 fişi okuyor. Daha eski fişler bu rapora girmeyebilir.');
+  $('r-not').textContent=not.join(' ');
+  const g=$('r-govde');g.textContent='';$('r-alt').textContent='';$('r-bos').hidden=l.length>0;
+  for(const k of l){
+    const t=document.createElement('tr');t.className='liste-sat';
+    const h=(v,c)=>{const d=document.createElement('td');d.textContent=v;if(c)d.className=c;t.append(d);};
+    h(trTarih(k.tarih));h(trTarih(k.gelis));h(k.marka);h(k.model);h(tl(k.toplam||0),'sayi');h(k.indirimli==null?'':tl(k.indirimli),'sayi');h(tl(hesabaGiren(k)),'sayi');
+    t.onclick=()=>{const r=fisler.find(x=>x.id===k.id);if(r)fisAc(r);};
+    g.append(t);
+  }
+  if(l.length){
+    const t=document.createElement('tr');
+    [['TOPLAM ('+l.length+' fiş)'],[''],[''],[''],[tl(normal),'sayi'],[tl(ind.reduce((a,k)=>a+k.indirimli,0)),'sayi'],[tl(toplam),'sayi']].forEach(([v,c])=>{const d=document.createElement('td');d.textContent=v;if(c)d.className=c;t.append(d);});
+    $('r-alt').append(t);
+  }
+}
+['r-bas','r-bit','r-tur'].forEach(i=>$(i).addEventListener('input',raporla));
+$('r-buay').onclick=()=>ayAralik(0);
+$('r-gecen').onclick=()=>ayAralik(-1);
 
 /* ---------- Ayarlar ---------- */
 function secenekler(sel,liste,secili){sel.textContent='';const b=document.createElement('option');b.value='';b.textContent='Seçilmedi';sel.append(b);for(const [v,t] of liste){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o);}sel.value=secili||'';}
