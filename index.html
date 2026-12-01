@@ -504,7 +504,7 @@ const adMotor=d=>[d.marka,d.model].filter(Boolean).join(' ');
 /* Eleman bir fişi yalnızca gönderildiği gün görür ve değiştirir; ertesi gün tutar gizli, düzenleme ve silme kapalı. Yönetici her zaman görür. */
 const gunOf=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const bugunku=k=>!k||k.tarih===bugun()||gunOf(k.olusturuldu)===bugun();
-const tutarGorunur=k=>rol==='sahip'||bugunku(k);
+const tutarGorunur=k=>rol==='sahip'||bugunku(k)||gunOf(k.fiyatGirildi)===bugun(); // fiyatın girildiği gün de görünür
 const satirlarOf=d=>d.satirlar||(d.adlar||[]).map(ad=>({ad,kurus:null}));
 function fisAlani(d){return {marka:d.marka||'',model:d.model||'',gelis:d.gelis||'',tarih:d.tarih||'',satirlar:satirlarOf(d),toplam:d.toplam||0,indirimli:d.indirimli??null,nakit:d.nakit??null,kart:d.kart??null,nakitOzel:d.nakitOzel??null};}
 async function kanvas300(islemler){const c=document.createElement('canvas');c.width=1772;c.height=1181;cizKanvas(c,islemler);return c;}
@@ -597,14 +597,14 @@ function formuDoldur(d,gizli){
   for(const n of PARA)$(n).value=gizli||d[n]==null?'':paraYaz(d[n]);
 }
 function fisAc(d){
-  const eski=rol==='eleman'&&!!d&&!bugunku(d), gizli=eski;
+  const eski=rol==='eleman'&&!!d&&!bugunku(d), gizli=rol==='eleman'&&!!d&&!tutarGorunur(d);
   acik=d;formuDoldur(d||{gelis:bugun(),tarih:bugun()},gizli);
   document.body.classList.toggle('gizli',gizli);
   const salt=rol==='eleman'&&d&&(eski||d.durum!=='fiyat'||!!d.satirlar);
   document.body.classList.toggle('salt',!!salt);
   document.querySelectorAll('#e-fis .form input').forEach(i=>i.disabled=!!salt);
   $('fis-bilgi').hidden=!d;
-  if(d)$('fis-bilgi-metin').textContent=adMotor(d)+' · '+trTarih(d.gelis)+' · '+DURUM[d.durum]+(eski?' · Geçmiş fiş: görüntüleme':'');
+  if(d)$('fis-bilgi-metin').textContent=adMotor(d)+' · '+trTarih(d.gelis)+' · '+DURUM[d.durum]+(eski?' · Geçmiş fiş: görüntüleme'+(gizli?'':' (fiyat bugün girildi)'):'');
   $('d-eleman').hidden=rol!=='eleman'||!!salt;
   $('gonder').textContent=d?'Değişiklikleri gönder':'Fiyat için gönder';
   $('onayla').textContent=d&&d.durum==='basildi'?'Tekrar yazdır':d&&d.durum==='yazdir'?'Yazıcı sırasında':'Onayla ve yazdır';
@@ -618,8 +618,8 @@ $('satir-ekle').onclick=()=>satirEkle('','',true);
 
 /* ---------- Eylemler ---------- */
 function sahipBelgesi(f,durum){return {marka:f.marka,model:f.model,gelis:f.gelis,tarih:f.tarih,adlar:f.satirlar.map(s=>s.ad),satirlar:f.satirlar,toplam:f.toplam,indirimli:f.indirimli,nakit:f.nakit,kart:f.kart,nakitOzel:f.nakitOzel,durum,guncellendi:new Date().toISOString()};}
-async function kaydetSahip(f,durum){
-  const b=sahipBelgesi(f,durum);
+async function kaydetSahip(f,durum,ek){
+  const b={...sahipBelgesi(f,durum),...(ek||{})};
   if(acik){await Veri.fisGuncelle(acik.id,b);acik={...acik,...b};return acik;}
   const s=new Date().toISOString(),o={...b,olusturan:'sahip',olusturuldu:s},id=await Veri.fisEkle(o);
   acik={id,...o};return acik;
@@ -646,7 +646,7 @@ $('onayla').onclick=async()=>{
   const d=hazir(true);if(!d)return;
   const ilk=!acik||acik.durum==='fiyat';
   try{
-    const k=await kaydetSahip(d.f,'yazdir');taban=ozetle();
+    const k=await kaydetSahip(d.f,'yazdir',ilk?{fiyatGirildi:new Date().toISOString()}:null);taban=ozetle();
     let ok=true;
     if(ilk&&k.olusturan==='eleman')ok=await bildir('eleman','Fiyatlar girildi: '+adMotor(d.f)+'\nFiş yazıcıya gönderildi.\n'+fisBag(k.id));
     tost(ok?'Fiş yazıcıya gönderildi':'Fiş yazıcıya gönderildi ama elemana bildirim gitmedi');
