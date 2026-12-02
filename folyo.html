@@ -292,16 +292,6 @@ const parcaAd=p=>[p.marka,p.renk,TUR_AD[p.tur]].filter(Boolean).join(' · ');
 const tarihSaat=iso=>{if(!iso)return '';const d=new Date(iso);return d.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});};
 const tarih=iso=>iso?new Date(iso).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
 
-/* ---------- Telegram: yöneticiye haber ---------- */
-async function bildir(metin){
-  try{
-    const d=await db.collection('ayar').doc('telegram').get(),a=d.exists?d.data():null;
-    if(!a||!a.anahtar||!a.sahipChat)return false;
-    const r=await fetch('https://api.telegram.org/bot'+a.anahtar+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:a.sahipChat,text:metin})});
-    return r.ok;
-  }catch(e){return false;}
-}
-
 /* ---------- Seçim listeleri ---------- */
 function markaBul(ad){return liste.markalar.find(m=>m.ad===ad);}
 function secenekDoldur(sel,degerler,ilk,secili){
@@ -367,8 +357,6 @@ $('g-kaydet').onclick=async()=>{
     $('g-no').textContent=no;$('g-no2').textContent=no;$('g-ozet').textContent=parcaAd(o)+' · '+olcu(o);$('g-sonuc').hidden=false;
     $('g-en').value='';$('g-boy').value='';window.scrollTo({top:0});
     const m=markaBul(marka);if(m&&!m.tur)listeGuncelle(l=>l.map(x=>x.ad===marka&&!x.tur?{...x,tur:gTur}:x)).catch(()=>{});
-    const ok=await bildir('Folyo girişi #'+no+'\n'+parcaAd(o)+'\n'+olcu(o)+'\nGiren: '+ROL_AD[rol]);
-    if(!ok)tost('Parça #'+no+' stoğa girdi ama Telegram bildirimi gitmedi');
   }catch(e){veriHatasi(e);}
   girisSuruyor=false;$('g-kaydet').disabled=false;
 };
@@ -415,8 +403,6 @@ $('c-kaydet').onclick=async()=>{
     if(yeniNo){$('c-no').textContent=yeniNo;$('c-baslik').textContent='Kalan parçanın arkasına '+yeniNo+' yazın';$('c-ozet').textContent='#'+p.no+' stoktan düştü. Eski numaranın üstünü çizin. '+parcaAd(p)+' · '+cm(kalan.en)+' × '+cm(kalan.boy)+' cm';}
     else{$('c-no').textContent=p.no;$('c-baslik').textContent='Stoktan düştü';$('c-ozet').textContent=parcaAd(p)+' · '+olcu(p);}
     $('c-sonuc').hidden=false;window.scrollTo({top:0});
-    const ok=await bildir('Folyo çıkışı #'+p.no+'\n'+parcaAd(p)+'\n'+olcu(p)+(yeniNo?'\nKalan '+cm(kalan.en)+' × '+cm(kalan.boy)+' cm, #'+yeniNo+' olarak stoğa girdi':'\nTamamı kullanıldı')+(not?'\nNot: '+not:'')+'\nÇıkaran: '+ROL_AD[rol]);
-    if(!ok)tost('Stoktan düştü ama Telegram bildirimi gitmedi');
   }catch(e){
     if(e&&e.kod==='cikmis'){tost('Bu parça az önce başka biri tarafından çıkarılmış');}
     else if(e&&e.kod==='yok'){tost('Parça bulunamadı');}
