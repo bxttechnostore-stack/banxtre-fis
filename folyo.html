@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Banxtre Folyo Stok</title>
+<style>
+/* Düzen: telefonda tek sütun. Üstte sekmeler (Giriş, Çıkış, Stok, Geçmiş), altta tek iş alanı. */
+:root{
+  --zemin:#e9ebee; --yuzey:#ffffff; --murekkep:#111316; --ikincil:#5a606a;
+  --cizgi:#c9cdd3; --vurgu:#1b47c4; --hata:#b3201b; --uyari-zemin:#fff4d6; --tamam:#1e7144;
+  --yazi:"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--zemin);color:var(--murekkep);font:500 16px/1.35 var(--yazi)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+header.ust{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--murekkep);color:#fff;padding:10px 16px}
+.marka{font-weight:800;font-size:24px;line-height:1}
+.marka small{font-weight:500;font-size:13px;opacity:.75;margin-left:8px}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+nav button,nav a{background:none;border:0;color:#fff;padding:8px 12px;cursor:pointer;border-bottom:3px solid transparent;font-weight:700;text-decoration:none;font-size:15px}
+nav button[aria-current="page"]{border-bottom-color:#fff}
+main{padding:16px 16px 32px;max-width:900px;margin:0 auto}
+.bolum{background:var(--yuzey);border:1px solid var(--cizgi);padding:14px;margin-bottom:14px}
+.bolum h2{margin:0 0 10px;font-size:14px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.secim{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}
+label.alan{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ikincil);min-width:0}
+input[type=text],input[type=number],input[type=search],input[type=password],select{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--cizgi);background:#fff;color:var(--murekkep);font-size:17px;border-radius:0;min-height:44px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
+input.hatali,select.hatali{border-color:var(--hata);box-shadow:inset 0 0 0 1px var(--hata)}
+.dugme{border:1px solid var(--murekkep);background:#fff;padding:10px 14px;font-weight:700;cursor:pointer;min-height:44px}
+.dugme:hover{background:#eef0f3}
+.dugme.ana{background:var(--murekkep);color:#fff}
+.dugme.ana:hover{background:#30343a}
+.dugme.tehlike{color:var(--hata);border-color:var(--hata)}
+.dugme.genis{width:100%;font-size:18px;padding:14px}
+.dugme[disabled]{opacity:.5;cursor:default}
+.ikiz{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ikiz button{padding:11px 4px;border:1px solid var(--murekkep);background:#fff;font-weight:700;cursor:pointer;min-height:44px}
+.ikiz button[aria-pressed=true]{background:var(--murekkep);color:#fff}
+.ipucu{font-size:13px;color:var(--ikincil);margin:6px 0 0}
+.sonuc{background:var(--murekkep);color:#fff;text-align:center;padding:22px 16px;margin-bottom:14px}
+.sonuc .no{font-size:96px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sonuc p{margin:8px 0 0;font-size:18px;font-weight:700}
+.sonuc small{display:block;margin-top:6px;opacity:.85;font-size:15px}
+.parca-kart{border:2px solid var(--murekkep);padding:12px 14px;margin:12px 0;display:flex;gap:14px;align-items:center}
+.parca-kart .no{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.parca-kart.cikmis{border-color:var(--hata);background:#fde8e6}
+.engel{padding:8px 12px;background:#fde8e6;border-left:4px solid var(--hata);color:#7c1410;font-size:14px;margin-top:10px}
+.arac{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.arac .alan{flex:1 1 200px}
+.tablo-kap{overflow-x:auto;background:var(--yuzey);border:1px solid var(--cizgi);margin-bottom:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{background:var(--murekkep);color:#fff;text-align:left;padding:8px 10px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--cizgi);vertical-align:middle}
+td.sayi,th.sayi{text-align:right;white-space:nowrap}
+td.no{font-weight:800}
+tr.tik{cursor:pointer}
+tr.tik:hover td{background:#f4f5f7}
+.bos{padding:28px 16px;text-align:center;color:var(--ikincil)}
+.ozet{margin:0 0 10px;color:var(--ikincil);font-size:14px}
+.etiket{display:inline-block;padding:1px 8px;font-size:13px;font-weight:800;border:1.5px solid var(--murekkep);white-space:nowrap}
+.etiket.giris{background:#ddf2e6;border-color:var(--tamam);color:var(--tamam)}
+.etiket.cikis{background:#fde8e6;border-color:var(--hata);color:var(--hata)}
+#tost{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--murekkep);color:#fff;padding:10px 18px;font-weight:700;z-index:9;max-width:calc(100% - 32px)}
+dialog{border:2px solid var(--murekkep);padding:18px;max-width:420px;width:calc(100% - 32px);color:var(--murekkep);background:#fff}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog p{margin:0 0 14px}
+dialog .butonlar{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.giris{max-width:380px;margin:9vh auto;background:var(--yuzey);border:1px solid var(--cizgi);padding:22px;display:flex;flex-direction:column;gap:12px}
+.giris .marka{font-size:30px}
+.roller{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.roller button{padding:11px 4px;border:1px solid var(--murekkep);background:#fff;font-weight:700;cursor:pointer}
+.roller button[aria-pressed=true]{background:var(--murekkep);color:#fff}
+.hata-yazi{color:var(--hata);font-size:14px;min-height:1.2em;margin:0}
+body:not(.rol-sahip) .sadece-sahip{display:none!important}
+body.rol-folyo .fise-don{display:none!important}
+@media (max-width:520px){main{padding:12px 12px 28px}header.ust{padding:10px 12px}nav{margin-left:0;width:100%}nav button,nav a{padding:8px 9px}.tablo-kap td,.tablo-kap th{padding:7px 7px}.sonuc .no{font-size:80px}}
+</style>
+</head>
+<body>
+<header class="ust" id="ust" hidden>
+  <div class="marka">BANXTRE<small id="rol-ad"></small></div>
+  <nav>
+    <button id="m-giris">Giriş</button>
+    <button id="m-cikis">Çıkış</button>
+    <button id="m-stok">Stok</button>
+    <button id="m-gecmis">Geçmiş</button>
+    <a href="index.html" class="fise-don">Fişler</a>
+    <button id="m-oturum">Oturumu kapat</button>
+  </nav>
+</header>
+
+<main>
+<section id="e-oturum" class="giris" hidden>
+  <div class="marka">BANXTRE <small style="font-size:15px;opacity:1">FOLYO</small></div>
+  <div class="roller" id="roller">
+    <button type="button" data-rol="folyo" aria-pressed="true">Folyo</button>
+    <button type="button" data-rol="eleman" aria-pressed="false">Eleman</button>
+    <button type="button" data-rol="sahip" aria-pressed="false">Yönetici</button>
+  </div>
+  <form id="oturum-form">
+    <label class="alan">Şifre<input type="password" id="sifre" autocomplete="current-password"></label>
+    <p class="hata-yazi" id="oturum-hata"></p>
+    <button class="dugme ana genis" type="submit">Giriş yap</button>
+  </form>
+</section>
+
+<section id="e-yasak" class="giris" hidden>
+  <div class="marka">BANXTRE</div>
+  <p>Bu hesap folyo stoğuna giremez.</p>
+  <button class="dugme ana" id="yasak-cikis" type="button">Başka hesapla giriş yap</button>
+</section>
+
+<!-- GİRİŞ: yeni parça stoğa girer, sistem sıradaki numarayı verir -->
+<section id="e-giris" hidden>
+  <div class="sonuc" id="g-sonuc" hidden>
+    <div class="no" id="g-no"></div>
+    <p>Bu parçanın arkasına <span id="g-no2"></span> yazın</p>
+    <small id="g-ozet"></small>
+  </div>
+  <div class="bolum">
+    <h2>Yeni parça girişi</h2>
+    <div class="secim">
+      <label class="alan">Marka / seri<select id="g-marka"></select></label>
+      <button class="dugme" id="g-yeni-marka" type="button">+ Yeni</button>
+    </div>
+    <div class="secim" style="margin-top:10px">
+      <label class="alan">Renk<select id="g-renk"></select></label>
+      <button class="dugme" id="g-yeni-renk" type="button">+ Yeni</button>
+    </div>
+    <div style="margin-top:10px">
+      <div class="alan" style="font-size:13px;color:var(--ikincil);margin-bottom:3px">Tür</div>
+      <div class="ikiz" id="g-tur" role="group" aria-label="Tür">
+        <button type="button" data-tur="reklam" aria-pressed="false">Reklam</button>
+        <button type="button" data-tur="cast" aria-pressed="false">Cast</button>
+      </div>
+    </div>
+    <div class="ikili" style="margin-top:10px">
+      <label class="alan">En (cm)<input type="text" id="g-en" inputmode="decimal" autocomplete="off"></label>
+      <label class="alan">Boy (cm)<input type="text" id="g-boy" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <div id="g-hata" class="engel" hidden></div>
+    <button class="dugme ana genis" id="g-kaydet" type="button" style="margin-top:14px">Stoğa gir ve numara al</button>
+  </div>
+</section>
+
+<!-- ÇIKIŞ: numarayla parça bulunur; tamamı ya da kısmen kullanıldı. Kalan parça yeni numarayla stoğa döner. -->
+<section id="e-cikis" hidden>
+  <div class="sonuc" id="c-sonuc" hidden>
+    <div class="no" id="c-no"></div>
+    <p id="c-baslik"></p>
+    <small id="c-ozet"></small>
+  </div>
+  <div class="bolum">
+    <h2>Parça çıkışı</h2>
+    <form id="c-bul-form" class="secim">
+      <label class="alan">Parça numarası<input type="number" id="c-numara" inputmode="numeric" min="1" step="1" autocomplete="off"></label>
+      <button class="dugme ana" type="submit">Bul</button>
+    </form>
+    <div id="c-hata" class="engel" hidden></div>
+    <div id="c-detay" hidden>
+      <div class="parca-kart" id="c-kart"><div class="no" id="c-kart-no"></div><div><b id="c-kart-ad"></b><div id="c-kart-alt" class="ipucu" style="margin:2px 0 0"></div></div></div>
+      <div id="c-formu">
+        <div class="ikiz" id="c-tip" role="group" aria-label="Kullanım">
+          <button type="button" data-tip="tamami" aria-pressed="true">Tamamı kullanıldı</button>
+          <button type="button" data-tip="kalan" aria-pressed="false">Kalan parça var</button>
+        </div>
+        <div id="c-kalan" hidden style="margin-top:10px">
+          <div class="ikili">
+            <label class="alan">Kalan en (cm)<input type="text" id="c-en" inputmode="decimal" autocomplete="off"></label>
+            <label class="alan">Kalan boy (cm)<input type="text" id="c-boy" inputmode="decimal" autocomplete="off"></label>
+          </div>
+          <p class="ipucu">Kalan parça yeni bir numarayla stoğa girer. Eski numaranın üstünü çizip yeni numarayı yazın.</p>
+        </div>
+        <label class="alan" style="margin-top:10px">Not (isteğe bağlı, örneğin hangi iş için)<input type="text" id="c-not" autocomplete="off" maxlength="120"></label>
+        <button class="dugme ana genis" id="c-kaydet" type="button" style="margin-top:14px">Stoktan düş</button>
+      </div>
+      <div class="sadece-sahip" id="c-geri-kap" hidden style="margin-top:10px"><button class="dugme" id="c-geri" type="button">Yanlış çıkış: stoğa geri al</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- STOK: elde olanların özeti ve tek tek listesi -->
+<section id="e-stok" hidden>
+  <div class="arac">
+    <label class="alan">Ara (numara, marka, renk)<input type="search" id="s-ara" autocomplete="off"></label>
+    <label class="alan" style="flex:0 1 160px">Tür<select id="s-tur"><option value="">Hepsi</option><option value="reklam">Reklam</option><option value="cast">Cast</option></select></label>
+  </div>
+  <p class="ozet" id="s-ozet"></p>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th>Marka / seri</th><th>Renk</th><th>Tür</th><th class="sayi">Parça</th><th class="sayi">Toplam m²</th></tr></thead>
+      <tbody id="s-grup"></tbody>
+    </table>
+  </div>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th class="sayi">No</th><th>Marka / seri</th><th>Renk</th><th>Tür</th><th class="sayi">En × boy</th><th>Giriş</th></tr></thead>
+      <tbody id="s-liste"></tbody>
+    </table>
+    <div class="bos" id="s-bos" hidden></div>
+  </div>
+  <div class="bolum sadece-sahip">
+    <h2>Numaralandırma</h2>
+    <p class="ipucu" style="margin:0 0 8px">Son verilen numara: <b id="s-sayac">0</b>. Elinizde zaten numaralı parçalar varsa sıradaki numarayı buradan ayarlayın.</p>
+    <div class="secim"><label class="alan">Sıradaki numara<input type="number" id="s-sonraki" inputmode="numeric" min="1" step="1"></label><button class="dugme" id="s-sayac-kaydet" type="button">Kaydet</button></div>
+  </div>
+</section>
+
+<!-- GEÇMİŞ: son giriş ve çıkışlar -->
+<section id="e-gecmis" hidden>
+  <p class="ozet" id="h-ozet"></p>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th>Ne zaman</th><th>Hareket</th><th class="sayi">No</th><th>Parça</th><th>Kim</th><th>Not</th></tr></thead>
+      <tbody id="h-liste"></tbody>
+    </table>
+    <div class="bos" id="h-bos" hidden>Henüz hareket yok.</div>
+  </div>
+</section>
+</main>
+
+<dialog id="d-yeni"><form method="dialog" id="d-yeni-form"><p id="d-yeni-baslik"></p><input type="text" id="d-yeni-ad" autocomplete="off" maxlength="60"><div class="butonlar"><button class="dugme" value="hayir" type="button" id="d-yeni-vazgec">Vazgeç</button><button class="dugme ana" value="evet" type="submit">Ekle</button></div></form></dialog>
+<dialog id="onay"><p id="onay-metin"></p><div class="butonlar"><button class="dugme" id="onay-hayir" type="button">Vazgeç</button><button class="dugme ana" id="onay-evet" type="button">Devam et</button></div></dialog>
+<div id="tost" role="status" hidden></div>
+
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+/* ---------- Veri katmanı ----------
+   folyolar/{no}       : her numaralı parça (belge adı = numara)
+   folyoAyar/sayac     : {son}: en son verilen numara
+   folyoAyar/liste     : {markalar:[{ad,tur,renkler:[]}]}: seçim listeleri */
+firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
+const auth=firebase.auth(), db=firebase.firestore();
+const POSTA={folyo:'folyo@banxtre.fis',eleman:'eleman@banxtre.fis',sahip:'sahip@banxtre.fis'};
+const ROL_AD={folyo:'Folyo',eleman:'Eleman',sahip:'Yönetici'};
+const TUR_AD={reklam:'Reklam',cast:'Cast'};
+const parcalarCol=db.collection('folyolar'), sayacRef=db.collection('folyoAyar').doc('sayac'), listeRef=db.collection('folyoAyar').doc('liste');
+const parcaRef=no=>parcalarCol.doc(String(no));
+
+/* Yeni parça: sayacı bir artırır, parçayı o numarayla yazar. İkisi birlikte olur, aynı numara iki kez verilemez. */
+function parcaGir(o){
+  return db.runTransaction(async t=>{
+    const s=await t.get(sayacRef), no=((s.exists&&s.data().son)||0)+1;
+    t.set(sayacRef,{son:no});
+    t.set(parcaRef(no),{...o,no,durum:'stokta',girdi:{rol,zaman:new Date().toISOString()}});
+    return no;
+  });
+}
+/* Çıkış: parça stokta değilse durur. Kalan varsa aynı işlemde yeni numarayla stoğa girer. */
+function parcaCikar(no,kalan,not){
+  return db.runTransaction(async t=>{
+    const r=parcaRef(no), d=await t.get(r);
+    if(!d.exists)throw {kod:'yok'};
+    const p=d.data();if(p.durum!=='stokta')throw {kod:'cikmis'};
+    let yeniNo=null;const zaman=new Date().toISOString();
+    if(kalan){
+      const s=await t.get(sayacRef);yeniNo=((s.exists&&s.data().son)||0)+1;
+      t.set(sayacRef,{son:yeniNo});
+      t.set(parcaRef(yeniNo),{marka:p.marka,renk:p.renk,tur:p.tur,en:kalan.en,boy:kalan.boy,no:yeniNo,durum:'stokta',kaynakNo:no,girdi:{rol,zaman}});
+    }
+    const cikis={rol,zaman,not:not||''};if(yeniNo)cikis.kalanNo=yeniNo;
+    t.update(r,{durum:'cikti',cikis});
+    return {p,yeniNo};
+  });
+}
+
+/* ---------- Yardımcılar ---------- */
+const $=id=>document.getElementById(id);
+let rol=null, parcalar=[], liste={markalar:[]}, sayac=0, abonelikler=[];
+let tostZ;
+function tost(t){const e=$('tost');e.textContent=t;e.hidden=false;clearTimeout(tostZ);tostZ=setTimeout(()=>e.hidden=true,3500);}
+function sor(metin,evet='Devam et'){return new Promise(c=>{const d=$('onay');$('onay-metin').textContent=metin;$('onay-evet').textContent=evet;$('onay-evet').onclick=()=>{d.close();c(true);};$('onay-hayir').onclick=()=>{d.close();c(false);};d.oncancel=()=>c(false);d.showModal();});}
+function adSor(baslik){return new Promise(c=>{const d=$('d-yeni'),i=$('d-yeni-ad');$('d-yeni-baslik').textContent=baslik;i.value='';$('d-yeni-form').onsubmit=e=>{e.preventDefault();d.close();c(i.value.trim().replace(/\s+/g,' '));};$('d-yeni-vazgec').onclick=()=>{d.close();c('');};d.oncancel=()=>c('');d.showModal();i.focus();});}
+function veriHatasi(e){console.error(e);tost(navigator.onLine?'İşlem kaydedilemedi. Sayfayı yenileyip tekrar deneyin.':'İnternet bağlantısı yok. Bağlantı gelince tekrar deneyin.');}
+const kucuk=s=>String(s||'').toLocaleLowerCase('tr');
+const sirala=l=>[...l].sort((a,b)=>a.localeCompare(b,'tr'));
+const sayi=v=>{const s=String(v).trim().replace(',','.');if(!s)return null;const n=Number(s);return Number.isFinite(n)&&n>0?Math.round(n*10)/10:NaN;};
+const cm=n=>String(n).replace('.',',');
+const olcu=p=>p.en&&p.boy?cm(p.en)+' × '+cm(p.boy)+' cm':'';
+const m2=p=>p.en&&p.boy?p.en*p.boy/10000:0;
+const m2Yaz=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const parcaAd=p=>[p.marka,p.renk,TUR_AD[p.tur]].filter(Boolean).join(' · ');
+const tarihSaat=iso=>{if(!iso)return '';const d=new Date(iso);return d.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});};
+const tarih=iso=>iso?new Date(iso).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
+
+/* ---------- Telegram: yöneticiye haber ---------- */
+async function bildir(metin){
+  try{
+    const d=await db.collection('ayar').doc('telegram').get(),a=d.exists?d.data():null;
+    if(!a||!a.anahtar||!a.sahipChat)return false;
+    const r=await fetch('https://api.telegram.org/bot'+a.anahtar+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:a.sahipChat,text:metin})});
+    return r.ok;
+  }catch(e){return false;}
+}
+
+/* ---------- Seçim listeleri ---------- */
+function markaBul(ad){return liste.markalar.find(m=>m.ad===ad);}
+function secenekDoldur(sel,degerler,ilk,secili){
+  sel.textContent='';const b=document.createElement('option');b.value='';b.textContent=ilk;sel.append(b);
+  for(const v of degerler){const o=document.createElement('option');o.value=v;o.textContent=v;sel.append(o);}
+  sel.value=degerler.includes(secili)?secili:'';
+}
+let gTur='', secMarka='', secRenk=''; // seçim durumu: liste yeniden çizilse de kaybolmaz
+function turSec(t){gTur=t;document.querySelectorAll('#g-tur button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tur===t));}
+function listeCiz(){
+  secenekDoldur($('g-marka'),sirala(liste.markalar.map(m=>m.ad)),'Marka seçin',secMarka);
+  const m=markaBul(secMarka);
+  secenekDoldur($('g-renk'),m?sirala(m.renkler||[]):[],m?'Renk seçin':'Önce marka seçin',secRenk);
+  $('g-renk').disabled=!m;$('g-yeni-renk').disabled=!m;
+}
+function markaSec(ad){secMarka=ad;secRenk='';const m=markaBul(ad);if(m&&m.tur)turSec(m.tur);listeCiz();}
+$('g-marka').onchange=()=>markaSec($('g-marka').value);
+$('g-renk').onchange=()=>{secRenk=$('g-renk').value;};
+/* Listeye ekleme: aynı anda iki kişi eklerse kaybolmasın diye işlem içinde okunup yazılır. */
+function listeGuncelle(fn){
+  return db.runTransaction(async t=>{
+    const d=await t.get(listeRef),l=(d.exists&&d.data().markalar)||[];
+    const yeni=fn(l.map(m=>({ad:m.ad,tur:m.tur||'',renkler:[...(m.renkler||[])]})));
+    t.set(listeRef,{markalar:yeni});return yeni;
+  });
+}
+$('g-yeni-marka').onclick=async()=>{
+  const ad=await adSor('Yeni marka / seri adı (örneğin Oracal 641)');if(!ad)return;
+  const var_=liste.markalar.find(m=>kucuk(m.ad)===kucuk(ad));
+  if(var_){markaSec(var_.ad);tost(var_.ad+' zaten listede, seçildi');return;}
+  try{liste.markalar=await listeGuncelle(l=>l.some(m=>kucuk(m.ad)===kucuk(ad))?l:[...l,{ad,tur:gTur,renkler:[]}]);markaSec(ad);tost(ad+' listeye eklendi');}catch(e){veriHatasi(e);}
+};
+$('g-yeni-renk').onclick=async()=>{
+  const ma=secMarka;if(!ma)return;
+  const ad=await adSor(ma+' için yeni renk');if(!ad)return;
+  const m=markaBul(ma),var_=(m.renkler||[]).find(r=>kucuk(r)===kucuk(ad));
+  if(var_){secRenk=var_;listeCiz();tost(var_+' zaten listede, seçildi');return;}
+  try{liste.markalar=await listeGuncelle(l=>l.map(x=>x.ad===ma&&!x.renkler.some(r=>kucuk(r)===kucuk(ad))?{...x,renkler:[...x.renkler,ad]}:x));secRenk=ad;listeCiz();tost(ad+' listeye eklendi');}catch(e){veriHatasi(e);}
+};
+document.querySelectorAll('#g-tur button').forEach(b=>b.onclick=()=>turSec(b.dataset.tur));
+
+/* ---------- Giriş ---------- */
+function hataGoster(kutu,mesajlar,isaret){
+  document.querySelectorAll('.hatali').forEach(i=>i.classList.remove('hatali'));
+  isaret.forEach(i=>i.classList.add('hatali'));
+  const e=$(kutu);e.hidden=!mesajlar.length;e.textContent=mesajlar.join(' ');
+  if(isaret[0])isaret[0].focus();
+}
+let girisSuruyor=false;
+$('g-kaydet').onclick=async()=>{
+  if(girisSuruyor)return;
+  const marka=secMarka,renk=secRenk,en=sayi($('g-en').value),boy=sayi($('g-boy').value);
+  const h=[],i=[];
+  if(!marka){h.push('Marka seçin.');i.push($('g-marka'));}
+  else if(!renk){h.push('Renk seçin.');i.push($('g-renk'));}
+  if(!gTur)h.push('Türü seçin: reklam veya cast.');
+  if(en==null||Number.isNaN(en)){h.push('Eni cm olarak girin.');i.push($('g-en'));}
+  if(boy==null||Number.isNaN(boy)){h.push('Boyu cm olarak girin.');i.push($('g-boy'));}
+  hataGoster('g-hata',h,i);if(h.length)return;
+  girisSuruyor=true;$('g-kaydet').disabled=true;
+  try{
+    const o={marka,renk,tur:gTur,en,boy},no=await parcaGir(o);
+    $('g-no').textContent=no;$('g-no2').textContent=no;$('g-ozet').textContent=parcaAd(o)+' · '+olcu(o);$('g-sonuc').hidden=false;
+    $('g-en').value='';$('g-boy').value='';window.scrollTo({top:0});
+    const m=markaBul(marka);if(m&&!m.tur)listeGuncelle(l=>l.map(x=>x.ad===marka&&!x.tur?{...x,tur:gTur}:x)).catch(()=>{});
+    const ok=await bildir('Folyo girişi #'+no+'\n'+parcaAd(o)+'\n'+olcu(o)+'\nGiren: '+ROL_AD[rol]);
+    if(!ok)tost('Parça #'+no+' stoğa girdi ama Telegram bildirimi gitmedi');
+  }catch(e){veriHatasi(e);}
+  girisSuruyor=false;$('g-kaydet').disabled=false;
+};
+
+/* ---------- Çıkış ---------- */
+let cTip='tamami', cParca=null;
+function tipSec(t){cTip=t;document.querySelectorAll('#c-tip button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tip===t));$('c-kalan').hidden=t!=='kalan';}
+document.querySelectorAll('#c-tip button').forEach(b=>b.onclick=()=>{tipSec(b.dataset.tip);if(b.dataset.tip==='kalan')$('c-en').focus();});
+function parcaGoster(no){
+  $('c-hata').hidden=true;$('c-detay').hidden=true;cParca=null;
+  if(!no)return;
+  const p=parcalar.find(x=>x.no===no);
+  if(!p){$('c-hata').hidden=false;$('c-hata').textContent=no+' numaralı parça kayıtlı değil. Numarayı kontrol edin.';return;}
+  cParca=p;
+  $('c-kart-no').textContent=p.no;$('c-kart-ad').textContent=parcaAd(p);
+  const alt=[olcu(p),'Giriş: '+tarih(p.girdi&&p.girdi.zaman)];
+  if(p.kaynakNo)alt.push(p.kaynakNo+' numaralı parçadan kalan');
+  if(p.durum==='cikti')alt.push('ÇIKTI: '+tarihSaat(p.cikis&&p.cikis.zaman)+' ('+(ROL_AD[p.cikis&&p.cikis.rol]||'')+')'+(p.cikis&&p.cikis.kalanNo?' · kalanı #'+p.cikis.kalanNo:'')+(p.cikis&&p.cikis.not?' · '+p.cikis.not:''));
+  $('c-kart-alt').textContent=alt.filter(Boolean).join(' · ');
+  const cikmis=p.durum==='cikti';
+  $('c-kart').classList.toggle('cikmis',cikmis);
+  $('c-formu').hidden=cikmis;$('c-geri-kap').hidden=!cikmis||!!(p.cikis&&p.cikis.kalanNo);
+  if(cikmis){$('c-hata').hidden=false;$('c-hata').textContent='Bu parça stoktan zaten çıkmış.';}
+  $('c-detay').hidden=false;
+}
+$('c-bul-form').onsubmit=e=>{e.preventDefault();$('c-sonuc').hidden=true;tipSec('tamami');$('c-en').value=$('c-boy').value=$('c-not').value='';parcaGoster(parseInt($('c-numara').value,10)||0);};
+let cikisSuruyor=false;
+$('c-kaydet').onclick=async()=>{
+  if(!cParca||cikisSuruyor)return;
+  let kalan=null;
+  if(cTip==='kalan'){
+    const en=sayi($('c-en').value),boy=sayi($('c-boy').value),h=[],i=[];
+    if(en==null||Number.isNaN(en)){h.push('Kalan parçanın enini girin.');i.push($('c-en'));}
+    if(boy==null||Number.isNaN(boy)){h.push('Kalan parçanın boyunu girin.');i.push($('c-boy'));}
+    hataGoster('c-hata',h,i);if(h.length)return;
+    kalan={en,boy};
+  }else hataGoster('c-hata',[],[]);
+  const p=cParca,not=$('c-not').value.trim();
+  if(!await sor('#'+p.no+' '+parcaAd(p)+' stoktan düşülsün mü?'+(kalan?' Kalan '+cm(kalan.en)+' × '+cm(kalan.boy)+' cm parça yeni numarayla stoğa girecek.':''),'Stoktan düş'))return;
+  cikisSuruyor=true;$('c-kaydet').disabled=true;
+  try{
+    const {yeniNo}=await parcaCikar(p.no,kalan,not);
+    $('c-detay').hidden=true;$('c-numara').value='';cParca=null;
+    if(yeniNo){$('c-no').textContent=yeniNo;$('c-baslik').textContent='Kalan parçanın arkasına '+yeniNo+' yazın';$('c-ozet').textContent='#'+p.no+' stoktan düştü. Eski numaranın üstünü çizin. '+parcaAd(p)+' · '+cm(kalan.en)+' × '+cm(kalan.boy)+' cm';}
+    else{$('c-no').textContent=p.no;$('c-baslik').textContent='Stoktan düştü';$('c-ozet').textContent=parcaAd(p)+' · '+olcu(p);}
+    $('c-sonuc').hidden=false;window.scrollTo({top:0});
+    const ok=await bildir('Folyo çıkışı #'+p.no+'\n'+parcaAd(p)+'\n'+olcu(p)+(yeniNo?'\nKalan '+cm(kalan.en)+' × '+cm(kalan.boy)+' cm, #'+yeniNo+' olarak stoğa girdi':'\nTamamı kullanıldı')+(not?'\nNot: '+not:'')+'\nÇıkaran: '+ROL_AD[rol]);
+    if(!ok)tost('Stoktan düştü ama Telegram bildirimi gitmedi');
+  }catch(e){
+    if(e&&e.kod==='cikmis'){tost('Bu parça az önce başka biri tarafından çıkarılmış');}
+    else if(e&&e.kod==='yok'){tost('Parça bulunamadı');}
+    else veriHatasi(e);
+  }
+  cikisSuruyor=false;$('c-kaydet').disabled=false;
+};
+$('c-geri').onclick=async()=>{
+  const p=cParca;if(!p||!await sor('#'+p.no+' tekrar stoğa alınsın mı?','Stoğa al'))return;
+  try{await parcaRef(p.no).update({durum:'stokta',cikis:firebase.firestore.FieldValue.delete()});tost('#'+p.no+' tekrar stokta');}catch(e){veriHatasi(e);}
+};
+
+/* ---------- Stok ---------- */
+function stokCiz(){
+  const q=kucuk($('s-ara').value.trim()),tur=$('s-tur').value;
+  const l=parcalar.filter(p=>p.durum==='stokta'&&(!tur||p.tur===tur)&&(!q||kucuk([p.no,p.marka,p.renk,TUR_AD[p.tur]].join(' ')).includes(q)));
+  const gruplar=new Map();
+  for(const p of l){const k=[p.marka,p.renk,p.tur].join('|');const g=gruplar.get(k)||{p,adet:0,m2:0};g.adet++;g.m2+=m2(p);gruplar.set(k,g);}
+  const gg=$('s-grup');gg.textContent='';
+  const satir=(govde,hucreler,tik)=>{const t=document.createElement('tr');for(const[v,c]of hucreler){const d=document.createElement('td');d.textContent=v;if(c)d.className=c;t.append(d);}if(tik){t.className='tik';t.onclick=tik;}govde.append(t);};
+  [...gruplar.values()].sort((a,b)=>a.p.marka.localeCompare(b.p.marka,'tr')||a.p.renk.localeCompare(b.p.renk,'tr')).forEach(g=>satir(gg,[[g.p.marka],[g.p.renk],[TUR_AD[g.p.tur]||''],[g.adet,'sayi'],[m2Yaz(g.m2),'sayi']],()=>{$('s-ara').value=g.p.marka+' '+g.p.renk;stokCiz();}));
+  const sl=$('s-liste');sl.textContent='';
+  l.sort((a,b)=>a.no-b.no).forEach(p=>satir(sl,[[p.no,'sayi no'],[p.marka],[p.renk],[TUR_AD[p.tur]||''],[olcu(p),'sayi'],[tarih(p.girdi&&p.girdi.zaman)]],()=>{ekran('cikis');$('c-numara').value=p.no;$('c-bul-form').requestSubmit();}));
+  const toplam=parcalar.filter(p=>p.durum==='stokta').length;
+  $('s-ozet').textContent=l.length+' parça stokta'+(l.length!==toplam?' (toplam '+toplam+')':'')+' · '+m2Yaz(l.reduce((t,p)=>t+m2(p),0))+' m². Çıkış için bir parçaya dokunun.';
+  $('s-bos').hidden=l.length>0;$('s-bos').textContent=toplam?'Bu aramaya uyan parça yok.':'Stokta parça yok. “Giriş” ile ilk parçayı girin.';
+  $('s-sayac').textContent=sayac;
+}
+['s-ara','s-tur'].forEach(i=>$(i).addEventListener('input',stokCiz));
+$('s-sayac-kaydet').onclick=async()=>{
+  const n=parseInt($('s-sonraki').value,10);
+  if(!(n>0)){tost('Geçerli bir numara girin');return;}
+  const enBuyuk=parcalar.reduce((m,p)=>Math.max(m,p.no),0);
+  if(n<=enBuyuk){tost(enBuyuk+' numaralı parça zaten var. Sıradaki numara '+(enBuyuk+1)+' veya daha büyük olmalı.');return;}
+  try{await sayacRef.set({son:n-1});$('s-sonraki').value='';tost('Sıradaki parça '+n+' numarasını alacak');}catch(e){veriHatasi(e);}
+};
+
+/* ---------- Geçmiş ---------- */
+function gecmisCiz(){
+  const h=[];
+  for(const p of parcalar){
+    if(p.girdi)h.push({z:p.girdi.zaman,tip:'giris',p,kim:p.girdi.rol,not:p.kaynakNo?'#'+p.kaynakNo+' parçasından kalan':''});
+    if(p.durum==='cikti'&&p.cikis)h.push({z:p.cikis.zaman,tip:'cikis',p,kim:p.cikis.rol,not:[p.cikis.kalanNo?'Kalanı #'+p.cikis.kalanNo:'',p.cikis.not].filter(Boolean).join(' · ')});
+  }
+  h.sort((a,b)=>(b.z||'').localeCompare(a.z||''));
+  const g=$('h-liste');g.textContent='';
+  for(const x of h.slice(0,300)){
+    const t=document.createElement('tr');t.className='tik';
+    const td=(v,c)=>{const d=document.createElement('td');d.textContent=v;if(c)d.className=c;t.append(d);return d;};
+    td(tarihSaat(x.z));const e=td('');const s=document.createElement('span');s.className='etiket '+x.tip;s.textContent=x.tip==='giris'?'Giriş':'Çıkış';e.append(s);
+    td(x.p.no,'sayi no');td(parcaAd(x.p)+(olcu(x.p)?' · '+olcu(x.p):''));td(ROL_AD[x.kim]||x.kim||'');td(x.not);
+    t.onclick=()=>{ekran('cikis');$('c-numara').value=x.p.no;$('c-bul-form').requestSubmit();};
+    g.append(t);
+  }
+  $('h-bos').hidden=h.length>0;
+  $('h-ozet').textContent=h.length>300?'Son 300 hareket gösteriliyor.':h.length+' hareket';
+}
+
+/* ---------- Ekranlar ---------- */
+const EKRANLAR=['giris','cikis','stok','gecmis'];
+function ekran(ad){
+  for(const e of [...EKRANLAR,'oturum','yasak'])$('e-'+e).hidden=e!==ad;
+  $('ust').hidden=!EKRANLAR.includes(ad);
+  for(const e of EKRANLAR){const m=$('m-'+e);if(e===ad)m.setAttribute('aria-current','page');else m.removeAttribute('aria-current');}
+  if(ad==='stok')stokCiz();
+  if(ad==='gecmis')gecmisCiz();
+  if(ad==='giris')$('g-sonuc').hidden=true;
+  if(ad==='cikis'){$('c-sonuc').hidden=true;}
+}
+for(const e of EKRANLAR)$('m-'+e).onclick=()=>ekran(e);
+$('m-oturum').onclick=()=>auth.signOut();
+$('yasak-cikis').onclick=()=>auth.signOut();
+
+function veriGeldi(){
+  if(!$('e-stok').hidden)stokCiz();
+  if(!$('e-gecmis').hidden)gecmisCiz();
+  if(cParca&&!$('e-cikis').hidden&&!$('c-detay').hidden){const g=parcalar.find(x=>x.no===cParca.no);if(g&&g.durum!==cParca.durum)parcaGoster(g.no);}
+}
+
+/* ---------- Oturum ---------- */
+let secRol='folyo';
+document.querySelectorAll('#roller button').forEach(b=>b.onclick=()=>{secRol=b.dataset.rol;document.querySelectorAll('#roller button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('sifre').focus();});
+$('oturum-form').onsubmit=async e=>{
+  e.preventDefault();$('oturum-hata').textContent='';
+  try{await auth.signInWithEmailAndPassword(POSTA[secRol],$('sifre').value);$('sifre').value='';}
+  catch(x){$('oturum-hata').textContent=navigator.onLine?'Şifre yanlış. Tekrar deneyin.':'İnternet bağlantısı yok.';}
+};
+function basla(r){
+  abonelikler.forEach(f=>f());abonelikler=[];
+  rol=r;parcalar=[];cParca=null;document.body.className=r?'rol-'+r:'';
+  if(!r){ekran('oturum');return;}
+  if(!ROL_AD[r]){ekran('yasak');return;}
+  $('rol-ad').textContent=ROL_AD[r];
+  const hata=e=>{console.error(e);tost('Veriye ulaşılamadı. Sayfayı yenileyin.');};
+  abonelikler.push(
+    parcalarCol.orderBy('no','desc').limit(3000).onSnapshot(s=>{parcalar=s.docs.map(d=>d.data());veriGeldi();},hata),
+    listeRef.onSnapshot(d=>{liste={markalar:(d.exists&&d.data().markalar)||[]};listeCiz();},hata),
+    sayacRef.onSnapshot(d=>{sayac=(d.exists&&d.data().son)||0;if(!$('e-stok').hidden)$('s-sayac').textContent=sayac;},hata)
+  );
+  turSec('');listeCiz();ekran('giris');
+}
+auth.onAuthStateChanged(u=>basla(u?u.email.split('@')[0]:null));
+</script>
+</body>
+</html>
