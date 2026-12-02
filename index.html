@@ -140,6 +140,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--murekkep);background:#f4f5f7
   <nav id="menu">
     <button id="m-liste">Fişler <span id="bekleyen" class="rozet" hidden></span></button>
     <button id="m-yeni">Yeni fiş</button>
+    <button id="m-folyo">Folyo stok</button>
     <button id="m-rapor" class="sadece-sahip">Rapor</button>
     <button id="m-ayar" class="sadece-sahip">Ayarlar</button>
     <button id="m-cikis">Çıkış</button>
@@ -678,6 +679,7 @@ $('m-yeni').onclick=async()=>{if(await ayrilabilir())fisAc(null);};
 $('m-rapor').onclick=async()=>{if(await ayrilabilir()){taban=ozetle();ekran('rapor');}};
 $('m-ayar').onclick=async()=>{if(await ayrilabilir()){taban=ozetle();ekran('ayar');}};
 $('m-cikis').onclick=async()=>{if(await ayrilabilir())Veri.cikis();};
+$('m-folyo').onclick=async()=>{if(await ayrilabilir()){taban=ozetle();location.href='folyo.html';}};
 window.addEventListener('beforeunload',e=>{if(degisti()){e.preventDefault();e.returnValue='';}});
 function suzulmus(){
   const q=kucuk($('ara').value.trim()),b=$('bas').value,s=$('bit').value,sira={fiyat:0,yazdir:1,basildi:2};
@@ -855,8 +857,9 @@ function basla(r){
   if(cozAbone){cozAbone();cozAbone=null;}clearInterval(kalpZaman);
   rol=r;document.body.className=r?'rol-'+r:'';acik=null;fisler=[];
   if(!r){ekran('giris');return;}
+  if(r==='folyo'){location.replace('folyo.html');return;} // Folyo hesabı fişleri göremez
   $('rol-ad').textContent={sahip:'Yönetici',eleman:'Eleman',yazici:'Yazıcı'}[r];
-  $('m-liste').hidden=$('m-yeni').hidden=r==='yazici';
+  $('m-liste').hidden=$('m-yeni').hidden=$('m-folyo').hidden=r==='yazici';
   cozAbone=Veri.fisDinle((l,m)=>{
     veriGeldi(l);
     if(r==='yazici'){const n=l.filter(x=>x.durum==='yazdir').length;if(m&&m.onbellek)lamba('Bağlantı yok','İnternet gelince sıradaki fişler basılır.',true);else lamba('Yazıcı hazır',n?n+' fiş basılıyor':'Yeni fişler otomatik basılacak. Bu pencereyi açık bırakın.');kuyruk();}
