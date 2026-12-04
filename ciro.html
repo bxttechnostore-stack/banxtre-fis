@@ -47,8 +47,9 @@ button.ikinci{background:#fff;color:var(--murekkep)}
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script>
-firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
-const auth=firebase.auth(),db=firebase.firestore(),ref=db.doc('ozet/gkc');
+// Ayrı adlı bağlantı: bu sayfanın girişi, aynı Chrome'daki fiş/yazıcı/yönetici girişlerinden bağımsız saklanır, onları kapatmaz.
+const app=firebase.initializeApp(window.FIREBASE_YAPILANDIRMA,'ciro');
+const auth=app.auth(),db=app.firestore(),ref=db.doc('ozet/gkc');
 const $=id=>document.getElementById(id);
 const durum=(t,c)=>{$('durum').textContent=t;$('durum').className=c||'';};
 /* "4.349 ₺" → 4349, "-125,09" → -125.09, "%232" gibi yazılar reddedilir */
