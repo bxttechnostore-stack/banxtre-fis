@@ -290,6 +290,8 @@ const isoYaz=z=>{const t=Date.parse(z||'');return isNaN(t)?'—':saat(t);};
 const uyariSayisi=()=>{const p=S.pano;if(!p)return 0;const d=(p.dikkat||[])[0];
   const yeni=d&&!/^COZULDU/i.test(d.metin)&&Date.now()-Date.parse(String(d.zaman).replace(' ','T'))<864e5;
   return (p.sorun||[]).length+(yeni?1:0);};
+// Renk sadece #rrggbb biçiminde kabul edilir: belgeye yazabilen bir hesap CSS ile dış adres yükletemesin.
+const renkKoru=h=>/^#[0-9a-f]{3,8}$/i.test(String(h||''))?h:'#333';
 function satirlar(tb,bos,liste,hucre){$(tb).textContent='';$(bos).hidden=liste.length>0;for(const x of liste){const r=el('tr');r.append(...hucre(x));$(tb).append(r);}}
 function cizSiparis(){
   const p=S.pano||{}, ds=$('s-durum');
@@ -304,11 +306,11 @@ function cizSiparis(){
             ...(p.dikkat||[]).map(d=>({z:d.zaman,t:d.metin,ok:/^COZULDU/i.test(d.metin)}))];
   if(!uy.length)u.append(el('p','ipucu','Uyarı yok.'));
   for(const x of uy){const d=el('div',x.ok?'cozuldu':'');d.append(el('small',null,x.z),document.createTextNode(x.t));u.append(d);}
-  satirlar('s-bekleyen','s-bekleyen-bos',p.bekleyen||[],x=>{const r=el('td');const k=el('span','renk-kare');k.style.background=x.renk_hex||'#333';r.append(k,document.createTextNode(x.renk));
+  satirlar('s-bekleyen','s-bekleyen-bos',p.bekleyen||[],x=>{const r=el('td');const k=el('span','renk-kare');k.style.background=renkKoru(x.renk_hex);r.append(k,document.createTextNode(x.renk));
     return [r,el('td','sayi',x.parca_sayisi+(x.toplam_parca&&x.toplam_parca!==x.parca_sayisi?' / '+x.toplam_parca:'')),
       el('td',null,(x.siparisler||[]).map(s=>'#'+s.no+' '+s.barkod+(s.adet>1?' ×'+s.adet:'')+(s.not?' (not: '+s.not+')':'')).join('\n')),el('td',null,damgaYaz(x.zaman))];});
   satirlar('s-baski','s-baski-bos',p.baski||[],x=>[el('td',null,'#'+x.no),el('td',null,x.barkod),el('td',null,damgaYaz(x.zaman))]);
-  satirlar('s-biten','s-biten-bos',p.biten||[],x=>{const r=el('td');const k=el('span','renk-kare');k.style.background=x.renk_hex||'#333';r.append(k,document.createTextNode(x.renk));
+  satirlar('s-biten','s-biten-bos',p.biten||[],x=>{const r=el('td');const k=el('span','renk-kare');k.style.background=renkKoru(x.renk_hex);r.append(k,document.createTextNode(x.renk));
     const nasil=el('td',null,x.elle?'Elle kesildi':x.rulo?'Rulodan':x.parca_no?'#'+x.parca_no+' parçadan':'Sistemden');
     if(x.deneme)nasil.append(el('span','etiket','deneme'));if(x.elle)nasil.title=x.not||'';
     return [r,el('td',null,(x.siparisler||[]).map(s=>'#'+s).join(', ')||'—'),nasil,el('td',null,isoYaz(x.bitti))];});
