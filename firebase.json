@@ -10,7 +10,11 @@
       "README.md",
       ".nojekyll",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "**/.git/**",
+      ".git/**",
+      ".firebase/**",
+      ".github/**"
     ],
     "headers": [
       {
