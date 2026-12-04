@@ -85,9 +85,11 @@
   }
   function alertYerine(t){const n=kutu&&kutu.querySelector('.bxm-not')||el('div','bxm-not');n.textContent=t;n.style.color='#b3201b';kutu&&kutu.insertBefore(n,kutu.lastChild)}
 
-  auth.onAuthStateChanged(u=>{
+  auth.onAuthStateChanged(async u=>{
     temizle();
-    rol=u&&u.email?u.email.split('@')[0]:null;
+    const k=u&&window.Kullanici?await Kullanici.bul(db,u):null;
+    if(auth.currentUser!==u)return;
+    rol=k&&k.rol||null;
     odalar=ODALAR[rol]||[];
     aktif=odalar[0]||'genel';
     if(odalar.length)kur();

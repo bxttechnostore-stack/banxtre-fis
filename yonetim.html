@@ -68,7 +68,11 @@ td.sayi,th.sayi{text-align:right;white-space:nowrap}
 .giris{max-width:380px;margin:9vh auto;background:var(--yuzey);border:1px solid var(--cizgi);padding:22px;display:flex;flex-direction:column;gap:12px}
 .giris .marka{font-size:28px}
 label.alan{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ikincil)}
-input[type=password]{width:100%;padding:9px 10px;border:1px solid var(--cizgi);background:#fff;font-size:17px;min-height:44px}
+input[type=password],input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--cizgi);background:#fff;font-size:17px;min-height:44px}
+.c-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end}
+.c-durum.kapali{color:var(--hata);font-weight:700}
+td select{min-height:36px;padding:4px 6px;font-size:15px}
+.dugme.kucuk{min-height:36px;padding:6px 10px;font-size:14px}
 input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
 .hata-yazi{color:var(--hata);font-size:14px;min-height:1.2em;margin:0}
 /* Siparişler */
@@ -113,6 +117,7 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
     <button type="button" data-sekme="siparis">Siparişler</button>
     <button type="button" data-sekme="mesaj">Mesajlar</button>
     <button type="button" data-sekme="folyo">Folyo</button>
+    <button type="button" data-sekme="calisan">Çalışanlar</button>
     <button type="button" data-sekme="proje">Projeler</button>
     <button type="button" id="cikis">Çıkış</button>
   </nav>
@@ -178,6 +183,33 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
   <p class="ipucu">Parça girişi ve çıkışı <a href="folyo.html" target="_blank" rel="noopener">Folyo sayfasından</a> yapılır.</p>
 </section>
 
+<section id="e-calisan" hidden>
+  <div class="bolum">
+    <h2>Yeni çalışan hesabı</h2>
+    <form id="c-form" class="c-form" autocomplete="off">
+      <label class="alan">Ad soyad<input type="text" id="c-ad" maxlength="60" required></label>
+      <label class="alan">Kullanıcı adı<input type="text" id="c-kullanici" maxlength="30" autocapitalize="none" spellcheck="false" required></label>
+      <label class="alan">Görev<select id="c-rol">
+        <option value="eleman">Eleman (perakende, fiş, kaplama)</option>
+        <option value="folyo">Folyo (kaplamacı)</option>
+        <option value="satis">Satış (sosyal medya, WhatsApp, telefon)</option>
+        <option value="yazici">Yazıcı bilgisayarı</option>
+      </select></label>
+      <label class="alan">İlk şifre (en az 8 karakter)<input type="text" id="c-sifre" minlength="8" maxlength="64" autocomplete="new-password" required></label>
+      <button class="dugme ana" type="submit" id="c-dugme">Hesabı aç</button>
+    </form>
+    <p class="hata-yazi" id="c-hata" role="alert"></p>
+    <p class="ipucu">Kullanıcı adını ve şifreyi çalışana kendiniz verin. Çalışan her sayfada kullanıcı adı ve şifresiyle girer.</p>
+  </div>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Görev</th><th>Durum</th><th></th></tr></thead>
+      <tbody id="c-liste"></tbody>
+    </table>
+  </div>
+  <p class="ipucu">Biri ayrılınca "Erişimi kapat"a basın: şifreyi bilse bile hiçbir sayfaya giremez, açık sayfası da kapanır. Şifresini unutan çalışanın hesabını kapatıp yeni bir kullanıcı adıyla yeniden açın. Eski ortak hesapları (Eleman, Folyo, Satış, Yazıcı) herkes kendi hesabına geçince kapatın.</p>
+</section>
+
 <section id="e-proje" hidden>
   <div class="bolum"><h2>Daha önce yaptığımız işler</h2><div id="p-liste" class="baglantilar"></div>
   <p class="ipucu">Bu sayfalar claude.ai hesabında açılır.</p></div>
@@ -191,6 +223,7 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="kullanici.js"></script>
 <script>
 firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
 const auth=firebase.auth(), db=firebase.firestore();
@@ -317,6 +350,70 @@ function cizSiparis(){
   document.querySelectorAll('#s-bekleyen td:nth-child(3)').forEach(td=>td.style.whiteSpace='pre-line');
 }
 
+/* ---------- Çalışanlar ----------
+   kullanicilar/{uid} = {ad, kullanici, rol, aktif, olusturan, zaman}. Firestore kuralları rolü buradan okur.
+   Eski ortak hesaplar belgesi yoksa UID ile tanınır (firestore.rules eskiHesaplar ile aynı liste). */
+const ESKI_HESAPLAR={'IxVOpIGxMBXPz6AmaN7XzksH2wc2':'sahip','mLMqNQvx5GR0PQRwVBm7YfJ5Xbx2':'eleman','tJJCl4bkEUZydE7usv5hGbl7dGl2':'folyo','MTQqUI9fLrgcq6PLJHvFZPhpbop1':'satis','8bgu5GXkZRQiiDoQHE1I6Rwp44T2':'yazici'};
+const GOREV_AD={sahip:'Yönetici',eleman:'Eleman',folyo:'Folyo',satis:'Satış',yazici:'Yazıcı'};
+function calisanAl(){
+  S.abonelikler.push(db.collection('kullanicilar').onSnapshot(s=>{
+    S.calisanlar=s.docs.map(d=>({uid:d.id,...d.data()}));if(S.sekme==='calisan')cizCalisan();
+  },e=>{console.warn('kullanicilar',e);S.calisanHata=true;if(S.sekme==='calisan')cizCalisan();}));
+}
+async function calisanYaz(uid,veri){
+  try{await db.collection('kullanicilar').doc(uid).set({...veri,olusturan:'sahip',zaman:new Date().toISOString()});}
+  catch(e){console.error(e);tost('Kaydedilemedi.');}
+}
+function cizCalisan(){
+  const t=$('c-liste');t.textContent='';
+  const kayit=new Map((S.calisanlar||[]).map(c=>[c.uid,c]));
+  const satir=[...kayit.values()];
+  for(const [uid,r] of Object.entries(ESKI_HESAPLAR))if(!kayit.has(uid))satir.push({uid,ad:'Ortak hesap ('+GOREV_AD[r]+')',kullanici:r,rol:r,aktif:true,eski:true});
+  satir.sort((a,b)=>(b.aktif-a.aktif)||String(a.ad).localeCompare(String(b.ad),'tr'));
+  if(S.calisanHata){const r=el('tr');const td=el('td','bos','Çalışan listesi okunamadı.');td.colSpan=5;r.append(td);t.append(r);}
+  for(const c of satir){
+    const r=el('tr'),ben=c.uid===(auth.currentUser&&auth.currentUser.uid);
+    const gorev=el('td');
+    if(ben||c.rol==='sahip')gorev.textContent=GOREV_AD[c.rol]||c.rol;
+    else{const s=el('select');s.setAttribute('aria-label','Görev: '+c.ad);
+      for(const k of ['eleman','folyo','satis','yazici']){const o=el('option',null,GOREV_AD[k]);o.value=k;o.selected=k===c.rol;s.append(o);}
+      s.onchange=()=>calisanYaz(c.uid,{ad:c.ad,kullanici:c.kullanici||'',rol:s.value,aktif:!!c.aktif});gorev.append(s);}
+    const islem=el('td');
+    if(ben)islem.append(el('span','ipucu','Siz'));
+    else if(c.rol!=='sahip'){const b=el('button','dugme kucuk',c.aktif?'Erişimi kapat':'Erişimi aç');b.type='button';
+      b.onclick=async()=>{if(c.aktif&&!confirm(c.ad+' ('+(c.kullanici||'')+') artık hiçbir sayfaya giremeyecek. Kapatılsın mı?'))return;
+        b.disabled=true;await calisanYaz(c.uid,{ad:c.ad,kullanici:c.kullanici||'',rol:c.rol,aktif:!c.aktif});};islem.append(b);}
+    r.append(el('td',null,c.ad||'—'),el('td',null,c.kullanici||'—'),gorev,el('td','c-durum'+(c.aktif?'':' kapali'),c.aktif?'Açık':'Kapalı'),islem);
+    t.append(r);
+  }
+}
+let cKullaniciElle=false;
+$('c-kullanici').oninput=()=>{cKullaniciElle=!!$('c-kullanici').value;};
+$('c-ad').oninput=()=>{if(!cKullaniciElle)$('c-kullanici').value=Kullanici.ad($('c-ad').value).slice(0,30);};
+$('c-form').onsubmit=async e=>{
+  e.preventDefault();const h=$('c-hata');h.textContent='';
+  const ad=$('c-ad').value.trim().replace(/\s+/g,' '),k=Kullanici.ad($('c-kullanici').value),rol=$('c-rol').value,sifre=$('c-sifre').value;
+  if(!ad){h.textContent='Ad soyad yazın.';return;}
+  if(!Kullanici.gecerli(k)){h.textContent='Kullanıcı adı 3-30 karakter olmalı; harf, rakam, nokta, tire kullanın.';return;}
+  if(Kullanici.ESKI.includes(k)){h.textContent='Bu kullanıcı adı eski ortak hesaplara ayrıldı, başka bir ad seçin.';return;}
+  if(sifre.length<8){h.textContent='Şifre en az 8 karakter olmalı.';return;}
+  $('c-dugme').disabled=true;
+  // Hesap ayrı bir Firebase uygulamasıyla açılır: yöneticinin oturumu kapanmaz.
+  const app=firebase.apps.find(a=>a.name==='hesap-ac')||firebase.initializeApp(window.FIREBASE_YAPILANDIRMA,'hesap-ac');
+  let uid=null;
+  try{
+    await app.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+    const c=await app.auth().createUserWithEmailAndPassword(Kullanici.posta(k),sifre);uid=c.user.uid;
+    await app.auth().signOut();
+    await db.collection('kullanicilar').doc(uid).set({ad,kullanici:k,rol,aktif:true,olusturan:'sahip',zaman:new Date().toISOString()});
+    $('c-form').reset();cKullaniciElle=false;tost(ad+' için hesap açıldı: '+k);
+  }catch(err){console.error(err);
+    h.textContent=err&&err.code==='auth/email-already-in-use'?'Bu kullanıcı adı alınmış, başka bir ad seçin.':
+      err&&err.code==='auth/weak-password'?'Şifre çok zayıf.':
+      uid?'Hesap açıldı ama listeye yazılamadı; bu hesap hiçbir yere giremez. Başka bir kullanıcı adıyla tekrar deneyin.':'Hesap açılamadı. İnternet bağlantısını kontrol edip tekrar deneyin.';}
+  $('c-dugme').disabled=false;
+};
+
 /* ---------- Çizim ---------- */
 function cizNav(){
   document.querySelectorAll('[data-marka]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.marka===S.marka)));
@@ -325,7 +422,7 @@ function cizNav(){
     if(b.dataset.sekme==='mesaj'){const n=ODALAR.reduce((a,o)=>a+(o.id===S.oda&&S.sekme==='mesaj'?0:okunmamis(o.id)),0);b.textContent='Mesajlar';if(n)b.append(el('b',null,String(n)));}
     if(b.dataset.sekme==='siparis'){const n=((S.pano&&S.pano.bekleyen)||[]).length+uyariSayisi();b.textContent='Siparişler';if(n)b.append(el('b',null,String(n)));}
   });
-  for(const s of ['ozet','siparis','mesaj','folyo','proje'])$('e-'+s).hidden=s!==S.sekme;
+  for(const s of ['ozet','siparis','mesaj','folyo','calisan','proje'])$('e-'+s).hidden=s!==S.sekme;
 }
 function kart(deger,ad,bekle){const k=el('div','kart'+(bekle?' bekle':''));k.append(el('div','deger',deger),el('div','ad',ad));return k;}
 function cizOzet(){
@@ -363,7 +460,7 @@ function cizProje(){
   const p=$('p-liste');p.textContent='';
   for(const [ad,url] of PROJELER[S.marka]){const a=el('a','dugme',ad);a.href=url;a.target='_blank';a.rel='noopener';p.append(a);}
 }
-function ciz(){cizNav();({ozet:cizOzet,siparis:cizSiparis,mesaj:cizMesaj,folyo:cizFolyo,proje:cizProje})[S.sekme]();}
+function ciz(){cizNav();({ozet:cizOzet,siparis:cizSiparis,mesaj:cizMesaj,folyo:cizFolyo,calisan:cizCalisan,proje:cizProje})[S.sekme]();}
 
 /* ---------- Olaylar ---------- */
 document.querySelectorAll('[data-marka]').forEach(b=>b.onclick=()=>{S.marka=b.dataset.marka;sakla.set('yon_marka',S.marka);ciz();});
@@ -390,13 +487,12 @@ let bostaZ;
 function bostaSay(){clearTimeout(bostaZ);if(auth.currentUser)bostaZ=setTimeout(()=>{auth.signOut();tost('Uzun süre işlem yapılmadığı için çıkış yapıldı.');},BOSTA_CIKIS_DK*60000);}
 ['pointerdown','keydown','scroll','visibilitychange'].forEach(t=>addEventListener(t,bostaSay,{passive:true}));
 
-auth.onAuthStateChanged(u=>{
-  S.abonelikler.forEach(f=>f());S.abonelikler=[];S.mesajlar={};S.parcalar=[];S.pano=null;S.panoMs=0;S.panoYuklendi=false;S.panoHata=false;
-  const rol=u&&u.email?u.email.split('@')[0]:null;
-  $('giris').hidden=!!u;$('yetkisiz').hidden=!u||rol==='sahip';$('uygulama').hidden=rol!=='sahip';
-  if(!u){$('sifre').focus();clearTimeout(bostaZ);return;}
+Kullanici.oturum(auth,db,rol=>{
+  S.abonelikler.forEach(f=>f());S.abonelikler=[];S.mesajlar={};S.parcalar=[];S.pano=null;S.panoMs=0;S.panoYuklendi=false;S.panoHata=false;S.calisanlar=[];S.calisanHata=false;
+  $('giris').hidden=!!rol;$('yetkisiz').hidden=!rol||rol==='sahip';$('uygulama').hidden=rol!=='sahip';
+  if(!rol){$('giris-hata').textContent=Kullanici.sonHata||'';$('sifre').focus();clearTimeout(bostaZ);return;}
   if(rol!=='sahip')return;
-  bostaSay();mesajlariAl();folyoAl();panoAl();ciz();
+  bostaSay();mesajlariAl();folyoAl();panoAl();calisanAl();ciz();
 });
 </script>
 </body>

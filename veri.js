@@ -2,11 +2,10 @@
 (function(){
   firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
   const auth=firebase.auth(), db=firebase.firestore();
-  const POSTA={sahip:'sahip@banxtre.fis',eleman:'eleman@banxtre.fis',yazici:'yazici@banxtre.fis'};
   const fisler=db.collection('fisler');
   window.Veri={
-    oturum(cb){auth.onAuthStateChanged(u=>cb(u?u.email.split('@')[0]:null));},
-    giris(rol,sifre){return auth.signInWithEmailAndPassword(POSTA[rol],sifre);},
+    oturum(cb){Kullanici.oturum(auth,db,cb);},
+    giris(kullanici,sifre){return auth.signInWithEmailAndPassword(Kullanici.posta(kullanici),sifre);},
     cikis(){return auth.signOut();},
     fisDinle(cb,hata){
       return fisler.orderBy('olusturuldu','desc').limit(500).onSnapshot({includeMetadataChanges:true},

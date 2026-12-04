@@ -182,13 +182,13 @@ th{color:var(--ink-3);font-weight:600}
 .login{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .login .brand{font-size:2rem}
 select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font-size:16px;min-height:44px;color:var(--ink)}
-input[type=password]{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font-size:16px;min-height:44px;color:var(--ink)}
+input[type=password],#lUser{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font-size:16px;min-height:44px;color:var(--ink)}
 </style>
 </head>
 <body>
 <form id="login" class="login" hidden>
   <div class="brand">BANXTRE <span>SATIŞ</span></div>
-  <div class="chips"><button type="button" class="chip on" data-act="loginRole" data-val="satis">Çalışan</button><button type="button" class="chip" data-act="loginRole" data-val="sahip">Batuhan</button></div>
+  <label>Kullanıcı adı<input type="text" id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
   <label>Şifre<input type="password" id="lPass" autocomplete="current-password"></label>
   <div id="lErr" class="err" hidden></div>
   <button class="btn primary wide" type="submit">Giriş yap</button>
@@ -213,11 +213,11 @@ input[type=password]{width:100%;background:var(--surface);border:1px solid var(-
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="kullanici.js"></script>
 <script>
 /* ---------- Firebase katmanı ---------- */
 firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
 const fAuth=firebase.auth(),fs=firebase.firestore(),ROOT='satis/kayit/';
-const POSTA={sahip:'sahip@banxtre.fis',satis:'satis@banxtre.fis'};
 function wrapDoc(r){return {id:r.id,get:()=>r.get(),set:d=>r.set(d),update:d=>r.set(d,{merge:true}),delete:()=>r.delete(),onSnapshot:(n,e)=>r.onSnapshot(n,e)}}
 function wrapCol(r){return {doc:id=>wrapDoc(id?r.doc(id):r.doc()),orderBy:(...a)=>r.orderBy(...a),where:(...a)=>r.where(...a),onSnapshot:(n,e)=>r.onSnapshot(n,e)}}
 const panelDb={doc:p=>wrapDoc(fs.doc(ROOT+p)),collection:p=>wrapCol(fs.collection(ROOT+p))};
@@ -595,7 +595,7 @@ function vSettings(){
   <section class="sec"><h2>Çalışanın Telegram’ı</h2><p class="hint">Çalışan, Telegram’da bota bir mesaj atsın. Sonra “Sohbetleri bul”a bas ve onu seç.</p>
   <select id="tgChat" aria-label="Çalışanın sohbeti"><option value="">Seçilmedi</option>${[...S.bots,...(S.tg.satisChat&&!S.bots.some(b=>b[0]===S.tg.satisChat)?[[S.tg.satisChat,S.tg.satisAd||S.tg.satisChat]]:[])].map(([id,ad])=>`<option value="${esc(id)}" ${id===S.tg.satisChat?'selected':''}>${esc(ad)}</option>`).join('')}</select>
   <div class="rowbtn"><button class="btn" data-act="findChats">Sohbetleri bul</button><button class="btn" data-act="saveChat">Kaydet ve dene</button></div></section>
-  <section class="sec"><h2>Çalışan hesabı</h2><label>Yeni çalışanın şifresi<input type="text" id="aPass" autocomplete="off" placeholder="En az 6 karakter"></label><button class="btn" data-act="makeAccount">Hesabı oluştur</button></section>
+  <section class="sec"><h2>Çalışan hesapları</h2><p>Çalışan hesapları Yönetim sayfasındaki Çalışanlar bölümünden açılır ve kapatılır.</p><a class="btn" href="yonetim.html" target="_blank" rel="noopener">Yönetim sayfasını aç</a></section>
   <button class="link" data-act="logout">Çıkış yap</button>`;
 }
 function syncRoutines(){(S.editRoutines||[]).forEach((r,i)=>{const e=$('r'+i);if(e)r.title=e.value})}
@@ -743,12 +743,6 @@ const Act={
     S.tg={satisChat:id,satisAd:ad};
     toast(await bildir('staff','Banxtre Satış Paneli deneme mesajı')?'Deneme mesajı gitti':'Mesaj gitmedi. Sohbet seçimini kontrol et.');
   },
-  async makeAccount(){
-    const p=v('aPass');if(p.length<6)return toast('Şifre en az 6 karakter olmalı.');
-    const app=firebase.apps.find(a=>a.name==='ikinci')||firebase.initializeApp(window.FIREBASE_YAPILANDIRMA,'ikinci');
-    try{await app.auth().createUserWithEmailAndPassword(POSTA.satis,p);await app.auth().signOut();$('aPass').value='';toast('Çalışan hesabı oluşturuldu')}
-    catch(e){toast(e&&e.code==='auth/email-already-in-use'?'Çalışan hesabı zaten var.':'Hesap oluşturulamadı.')}
-  },
   async tickStep(e){
     const c=conv(e.dataset.id),k=e.dataset.val;if(!c)return;
     const on=!stepDone(c,k),at=on?new Date().toISOString():null,steps={[k]:at};
@@ -870,7 +864,7 @@ const Act={
 document.addEventListener('click',async e_=>{
   const e=e_.target.closest('[data-act]');if(!e)return;
   const f=Act[e.dataset.act];if(!f)return;
-  const a=e.dataset.act,busy=a.startsWith('save')||a.startsWith('tick')||['createConv','send','addTask','noTask','closeDay','findChats','saveChat','makeAccount'].includes(a);
+  const a=e.dataset.act,busy=a.startsWith('save')||a.startsWith('tick')||['createConv','send','addTask','noTask','closeDay','findChats','saveChat'].includes(a);
   if(busy){if(e.disabled)return;e.disabled=true}
   try{await f(e)}catch(err){console.error(err)}finally{if(busy)e.disabled=false}
 });
@@ -903,12 +897,14 @@ const unsubs=[];
 function showLogin(on){$('login').hidden=!on;$('app').hidden=on;$('navWrap').hidden=on;if(on)$('fab').hidden=true}
 $('login').addEventListener('submit',async e=>{
   e.preventDefault();const err=$('lErr');err.hidden=true;
-  try{await fAuth.signInWithEmailAndPassword(POSTA[S.loginRole],$('lPass').value);$('lPass').value=''}
-  catch{err.textContent='Giriş yapılamadı. Şifreyi kontrol et.';err.hidden=false}
+  const k=$('lUser').value;
+  try{await fAuth.signInWithEmailAndPassword(Kullanici.posta(k),$('lPass').value);$('lPass').value='';store.set('bx_kullanici',Kullanici.ad(k))}
+  catch{err.textContent='Giriş yapılamadı. Kullanıcı adını ve şifreyi kontrol et.';err.hidden=false}
 });
-fAuth.onAuthStateChanged(u=>{
-  const r=u?u.email.split('@')[0]:null;
-  if(r!=='sahip'&&r!=='satis'){if(u)fAuth.signOut();if(S.db)location.reload();showLogin(true);return}
+$('lUser').value=store.get('bx_kullanici')||'';
+Kullanici.oturum(fAuth,fs,r=>{
+  if(r!=='sahip'&&r!=='satis'){if(r)fAuth.signOut();if(S.db)location.reload();showLogin(true);
+    if(Kullanici.sonHata){$('lErr').textContent=Kullanici.sonHata;$('lErr').hidden=false}return}
   showLogin(false);
   S.isOwner=r==='sahip';S.uid=r;S.role=S.isOwner?'owner':'staff';S.assets=panelAssets;
   S.mode=S.isOwner?(store.get('banxtre_mode')||'owner'):'staff';

@@ -150,12 +150,8 @@ tfoot td{font-weight:800;border-top:2px solid var(--murekkep);background:#f4f5f7
 <main>
 <section id="e-giris" class="giris" hidden>
   <div class="marka">BANXTRE</div>
-  <div class="roller" id="roller">
-    <button type="button" data-rol="eleman" aria-pressed="true">Eleman</button>
-    <button type="button" data-rol="sahip" aria-pressed="false">Yönetici</button>
-    <button type="button" data-rol="yazici" aria-pressed="false">Yazıcı</button>
-  </div>
   <form id="giris-form" class="form">
+    <label class="alan">Kullanıcı adı<input type="text" id="kullanici" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="alan">Şifre<input type="password" id="sifre" autocomplete="current-password"></label>
     <p class="hata-yazi" id="giris-hata"></p>
     <button class="dugme ana" type="submit">Giriş yap</button>
@@ -294,6 +290,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--murekkep);background:#f4f5f7
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="kullanici.js"></script>
 <script src="veri.js"></script>
 <script>
 'use strict';
@@ -846,19 +843,20 @@ function yaziciIzle(){
 }
 
 /* ---------- Oturum ---------- */
-let secRol='eleman';
-document.querySelectorAll('#roller button').forEach(b=>b.onclick=()=>{secRol=b.dataset.rol;document.querySelectorAll('#roller button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('sifre').focus();});
+try{$('kullanici').value=localStorage.getItem('bx_kullanici')||'';}catch(e){}
 $('giris-form').onsubmit=async e=>{
   e.preventDefault();$('giris-hata').textContent='';
-  try{await Veri.giris(secRol,$('sifre').value);$('sifre').value='';}
-  catch(x){$('giris-hata').textContent=navigator.onLine?'Şifre yanlış. Tekrar deneyin.':'İnternet bağlantısı yok.';}
+  const k=$('kullanici').value;
+  try{await Veri.giris(k,$('sifre').value);$('sifre').value='';try{localStorage.setItem('bx_kullanici',Kullanici.ad(k));}catch(e){}}
+  catch(x){$('giris-hata').textContent=navigator.onLine?'Kullanıcı adı ya da şifre yanlış.':'İnternet bağlantısı yok.';}
 };
-function basla(r){
+function basla(r,bilgi){
   if(cozAbone){cozAbone();cozAbone=null;}clearInterval(kalpZaman);
   rol=r;document.body.className=r?'rol-'+r:'';acik=null;fisler=[];
-  if(!r){ekran('giris');return;}
+  if(!r){ekran('giris');$('giris-hata').textContent=Kullanici.sonHata||'';return;}
   if(r==='folyo'){location.replace('folyo.html');return;} // Folyo hesabı fişleri göremez
-  $('rol-ad').textContent={sahip:'Yönetici',eleman:'Eleman',yazici:'Yazıcı'}[r];
+  if(r==='satis'){location.replace('satis.html');return;}
+  $('rol-ad').textContent={sahip:'Yönetici',eleman:'Eleman',yazici:'Yazıcı'}[r]+(bilgi&&bilgi.ad&&!Kullanici.ESKI.includes(bilgi.kullanici)?' · '+bilgi.ad:'');
   $('m-liste').hidden=$('m-yeni').hidden=$('m-folyo').hidden=r==='yazici';
   cozAbone=Veri.fisDinle((l,m)=>{
     veriGeldi(l);

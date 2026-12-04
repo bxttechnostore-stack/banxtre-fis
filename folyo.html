@@ -98,12 +98,8 @@ body.rol-folyo .fise-don{display:none!important}
 <main>
 <section id="e-oturum" class="giris" hidden>
   <div class="marka">BANXTRE <small style="font-size:15px;opacity:1">FOLYO</small></div>
-  <div class="roller" id="roller">
-    <button type="button" data-rol="folyo" aria-pressed="true">Folyo</button>
-    <button type="button" data-rol="eleman" aria-pressed="false">Eleman</button>
-    <button type="button" data-rol="sahip" aria-pressed="false">Yönetici</button>
-  </div>
   <form id="oturum-form">
+    <label class="alan">Kullanıcı adı<input type="text" id="kullanici" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="alan">Şifre<input type="password" id="sifre" autocomplete="current-password"></label>
     <p class="hata-yazi" id="oturum-hata"></p>
     <button class="dugme ana genis" type="submit">Giriş yap</button>
@@ -233,6 +229,7 @@ body.rol-folyo .fise-don{display:none!important}
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="kullanici.js"></script>
 <script>
 /* ---------- Veri katmanı ----------
    folyolar/{no}       : her numaralı parça (belge adı = numara)
@@ -240,7 +237,6 @@ body.rol-folyo .fise-don{display:none!important}
    folyoAyar/liste     : {markalar:[{ad,tur,renkler:[]}]}: seçim listeleri */
 firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
 const auth=firebase.auth(), db=firebase.firestore();
-const POSTA={folyo:'folyo@banxtre.fis',eleman:'eleman@banxtre.fis',sahip:'sahip@banxtre.fis'};
 const ROL_AD={folyo:'Folyo',eleman:'Eleman',sahip:'Yönetici'};
 const TUR_AD={reklam:'Reklam',cast:'Cast'};
 const parcalarCol=db.collection('folyolar'), sayacRef=db.collection('folyoAyar').doc('sayac'), listeRef=db.collection('folyoAyar').doc('liste');
@@ -483,19 +479,19 @@ function veriGeldi(){
 }
 
 /* ---------- Oturum ---------- */
-let secRol='folyo';
-document.querySelectorAll('#roller button').forEach(b=>b.onclick=()=>{secRol=b.dataset.rol;document.querySelectorAll('#roller button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('sifre').focus();});
+try{$('kullanici').value=localStorage.getItem('bx_kullanici')||'';}catch(e){}
 $('oturum-form').onsubmit=async e=>{
   e.preventDefault();$('oturum-hata').textContent='';
-  try{await auth.signInWithEmailAndPassword(POSTA[secRol],$('sifre').value);$('sifre').value='';}
-  catch(x){$('oturum-hata').textContent=navigator.onLine?'Şifre yanlış. Tekrar deneyin.':'İnternet bağlantısı yok.';}
+  const k=$('kullanici').value;
+  try{await auth.signInWithEmailAndPassword(Kullanici.posta(k),$('sifre').value);$('sifre').value='';try{localStorage.setItem('bx_kullanici',Kullanici.ad(k));}catch(e){}}
+  catch(x){$('oturum-hata').textContent=navigator.onLine?'Kullanıcı adı ya da şifre yanlış.':'İnternet bağlantısı yok.';}
 };
-function basla(r){
+function basla(r,bilgi){
   abonelikler.forEach(f=>f());abonelikler=[];
   rol=r;parcalar=[];cParca=null;document.body.className=r?'rol-'+r:'';
-  if(!r){ekran('oturum');return;}
+  if(!r){ekran('oturum');$('oturum-hata').textContent=Kullanici.sonHata||'';return;}
   if(!ROL_AD[r]){ekran('yasak');return;}
-  $('rol-ad').textContent=ROL_AD[r];
+  $('rol-ad').textContent=ROL_AD[r]+(bilgi&&bilgi.ad&&!Kullanici.ESKI.includes(bilgi.kullanici)?' · '+bilgi.ad:'');
   const hata=e=>{console.error(e);tost('Veriye ulaşılamadı. Sayfayı yenileyin.');};
   abonelikler.push(
     parcalarCol.orderBy('no','desc').limit(3000).onSnapshot(s=>{parcalar=s.docs.map(d=>d.data());veriGeldi();},hata),
@@ -504,7 +500,7 @@ function basla(r){
   );
   turSec('');listeCiz();ekran('giris');
 }
-auth.onAuthStateChanged(u=>basla(u?u.email.split('@')[0]:null));
+Kullanici.oturum(auth,db,basla);
 </script>
 <script src="mesaj.js"></script>
 </body>

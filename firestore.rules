@@ -1,8 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function rol() { return request.auth.token.email.split('@')[0]; }
-    function girdi() { return request.auth != null; }
+    // Rol e-postadan DEĞİL, kullanicilar/{uid} belgesinden okunur (yönetici Yönetim > Çalışanlar'dan yönetir).
+    // Belgesi olmayan hesap hiçbir şeye erişemez; dışarıdan açılan hesaplar böylece işe yaramaz.
+    // Eski ortak hesaplar UID ile tanınır; yönetici onlara aktif:false belge yazınca erişimleri kapanır.
+    function eskiHesaplar() {
+      return {
+        'IxVOpIGxMBXPz6AmaN7XzksH2wc2': 'sahip',
+        'mLMqNQvx5GR0PQRwVBm7YfJ5Xbx2': 'eleman',
+        'tJJCl4bkEUZydE7usv5hGbl7dGl2': 'folyo',
+        'MTQqUI9fLrgcq6PLJHvFZPhpbop1': 'satis',
+        '8bgu5GXkZRQiiDoQHE1I6Rwp44T2': 'yazici'
+      };
+    }
+    function kayitYolu() { return /databases/$(database)/documents/kullanicilar/$(request.auth.uid); }
+    function rol() {
+      return request.auth == null ? ''
+        : exists(kayitYolu())
+          ? (get(kayitYolu()).data.aktif == true ? get(kayitYolu()).data.rol : '')
+          : eskiHesaplar().get(request.auth.uid, '');
+    }
+    function girdi() { return request.auth != null && rol() != ''; }
     function sahip() { return girdi() && rol() == 'sahip'; }
     function eleman() { return girdi() && rol() == 'eleman'; }
     function yazici() { return girdi() && rol() == 'yazici'; }
@@ -63,6 +81,20 @@ service cloud.firestore {
     match /folyoAyar/liste {
       allow read: if folyocu();
       allow write: if folyocu() && request.resource.data.keys().hasOnly(['markalar']) && request.resource.data.markalar is list;
+    }
+
+    // Çalışan listesi: herkes kendi belgesini okur (erişimi kapanınca sayfa kendini kapatsın diye);
+    // yönetici hepsini okur ve yazar. Yönetici kendi belgesini yazamaz (kendini dışarıda bırakmasın).
+    // Yönetici rolü buradan verilemez: tek yönetici hesabı eski sahip hesabıdır.
+    match /kullanicilar/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || sahip());
+      allow create, update: if sahip() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['ad','kullanici','rol','aktif','olusturan','zaman'])
+        && request.resource.data.ad is string && request.resource.data.ad.size() > 0 && request.resource.data.ad.size() <= 60
+        && request.resource.data.kullanici is string && request.resource.data.kullanici.size() <= 40
+        && request.resource.data.rol in ['eleman','folyo','satis','yazici']
+        && request.resource.data.aktif is bool;
+      allow delete: if false;
     }
 
     // Sipariş/kesim özeti: dükkândaki Hazırlık ekranı (eleman, folyo ya da yönetici girişiyle) yazar, yönetim sayfası okur.
