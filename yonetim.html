@@ -253,13 +253,6 @@ function cizNav(){
 function kart(deger,ad,bekle){const k=el('div','kart'+(bekle?' bekle':''));k.append(el('div','deger',deger),el('div','ad',ad));return k;}
 function cizOzet(){
   const k=$('o-kartlar');k.textContent='';
-  const ad=S.marka==='gkc'?'GKC':'Banxtre';
-  if(S.marka==='gkc'){
-    k.append(kart('2. adımda','GKC Trendyol ciro ve sipariş adedi',true));
-  }else{
-    k.append(kart('2. adımda','Banxtre Trendyol ciro ve sipariş adedi',true));
-    k.append(kart('2. adımda','banxtre.com (Shopify) ciro ve sipariş adedi',true));
-  }
   const okunmayan=ODALAR.reduce((a,o)=>a+okunmamis(o.id),0);
   k.append(kart(String(okunmayan),'Okunmamış çalışan mesajı'));
   const top=S.parcalar.reduce((a,p)=>a+(p.en||0)*(p.boy||0)/10000,0);
