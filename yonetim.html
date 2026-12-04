@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GKC & Banxtre Yönetim</title>
+<style>
+/* Sadece yönetici (sahip) hesabı. Üstte marka seçimi (GKC / Banxtre) ve sekmeler. */
+:root{
+  --zemin:#e9ebee; --yuzey:#ffffff; --murekkep:#111316; --ikincil:#5a606a;
+  --cizgi:#c9cdd3; --vurgu:#1b47c4; --hata:#b3201b; --tamam:#1e7144; --kirmizi:#d62b1f;
+  --yazi:"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--zemin);color:var(--murekkep);font:500 16px/1.35 var(--yazi)}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+header.ust{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--murekkep);color:#fff;padding:10px 16px}
+.marka{font-weight:800;font-size:22px;line-height:1}
+.marka small{font-weight:500;font-size:13px;opacity:.75;margin-left:8px}
+.markasec{display:flex;border:1px solid #fff}
+.markasec button{background:none;border:0;color:#fff;padding:7px 12px;font-weight:700;cursor:pointer;min-height:36px}
+.markasec button[aria-pressed=true]{background:#fff;color:var(--murekkep)}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;color:#fff;padding:8px 12px;cursor:pointer;border-bottom:3px solid transparent;font-weight:700;font-size:15px}
+nav button[aria-current=page]{border-bottom-color:#fff}
+nav button b{background:var(--kirmizi);padding:1px 6px;border-radius:9px;font-size:12px;margin-left:4px}
+main{padding:16px 16px 32px;max-width:1000px;margin:0 auto}
+.bolum{background:var(--yuzey);border:1px solid var(--cizgi);padding:14px;margin-bottom:14px}
+.bolum h2{margin:0 0 10px;font-size:14px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.kart{background:var(--yuzey);border:1px solid var(--cizgi);padding:14px}
+.kart .deger{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.kart .ad{font-size:13px;color:var(--ikincil);margin-top:4px}
+.kart.bekle .deger{font-size:16px;color:var(--ikincil);font-weight:700}
+.ipucu{font-size:13px;color:var(--ikincil);margin:6px 0 0}
+.dugme{border:1px solid var(--murekkep);background:#fff;padding:10px 14px;font-weight:700;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.dugme:hover{background:#eef0f3}
+.dugme.ana{background:var(--murekkep);color:#fff}
+.dugme.ana:hover{background:#30343a}
+.dugme[disabled]{opacity:.5;cursor:default}
+.baglantilar{display:flex;gap:8px;flex-wrap:wrap}
+.tablo-kap{overflow-x:auto;background:var(--yuzey);border:1px solid var(--cizgi);margin-bottom:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{background:var(--murekkep);color:#fff;text-align:left;padding:8px 10px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--cizgi)}
+td.sayi,th.sayi{text-align:right;white-space:nowrap}
+.bos{padding:28px 16px;text-align:center;color:var(--ikincil)}
+/* Mesajlar */
+.mesaj-duzen{display:grid;grid-template-columns:220px 1fr;gap:12px;min-height:60vh}
+.odalar{display:flex;flex-direction:column;gap:6px}
+.odalar button{text-align:left;background:#fff;border:1px solid var(--cizgi);padding:10px 12px;cursor:pointer;min-height:44px}
+.odalar button[aria-pressed=true]{background:var(--murekkep);color:#fff;border-color:var(--murekkep)}
+.odalar button small{display:block;font-size:12px;opacity:.75}
+.odalar button b{float:right;background:var(--kirmizi);color:#fff;padding:1px 7px;border-radius:9px;font-size:12px}
+.sohbet{background:var(--yuzey);border:1px solid var(--cizgi);display:flex;flex-direction:column;min-height:60vh;max-height:75vh}
+.sohbet-liste{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f2f3f5}
+.m{max-width:80%;padding:8px 10px;background:#fff;border:1px solid var(--cizgi);white-space:pre-wrap;word-wrap:break-word;align-self:flex-start}
+.m.ben{align-self:flex-end;background:#dfe7fb;border-color:#9fb3ea}
+.m small{display:block;color:var(--ikincil);font-size:12px;margin-bottom:2px}
+.m .sil{float:right;background:none;border:0;color:var(--ikincil);cursor:pointer;font-size:12px;padding:0 0 0 8px}
+.yaz{display:flex;gap:8px;padding:10px;border-top:1px solid var(--cizgi)}
+.yaz textarea{flex:1;min-height:48px;max-height:160px;resize:vertical;padding:8px;border:1px solid var(--cizgi)}
+@media (max-width:640px){.mesaj-duzen{grid-template-columns:1fr}.odalar{flex-direction:row;overflow-x:auto}.odalar button{flex:0 0 auto}}
+/* Giriş */
+.giris{max-width:380px;margin:9vh auto;background:var(--yuzey);border:1px solid var(--cizgi);padding:22px;display:flex;flex-direction:column;gap:12px}
+.giris .marka{font-size:28px}
+label.alan{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ikincil)}
+input[type=password]{width:100%;padding:9px 10px;border:1px solid var(--cizgi);background:#fff;font-size:17px;min-height:44px}
+input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
+.hata-yazi{color:var(--hata);font-size:14px;min-height:1.2em;margin:0}
+#tost{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--murekkep);color:#fff;padding:10px 18px;font-weight:700;z-index:9;max-width:calc(100% - 32px)}
+</style>
+</head>
+<body>
+
+<!-- GİRİŞ -->
+<form class="giris" id="giris" hidden>
+  <div class="marka">Yönetim<small>GKC & Banxtre</small></div>
+  <p class="ipucu" style="margin:0">Bu sayfa sadece yönetici içindir. Çalışanlar kendi sayfalarından girer.</p>
+  <label class="alan">Yönetici şifresi<input type="password" id="sifre" autocomplete="current-password" required></label>
+  <p class="hata-yazi" id="giris-hata" role="alert"></p>
+  <button class="dugme ana" type="submit" id="giris-dugme">Giriş yap</button>
+</form>
+
+<!-- YETKİSİZ -->
+<div class="giris" id="yetkisiz" hidden>
+  <div class="marka">Yönetim</div>
+  <p>Bu sayfaya sadece yönetici hesabı girebilir.</p>
+  <button class="dugme" type="button" id="yetkisiz-cikis">Çıkış yap</button>
+</div>
+
+<div id="uygulama" hidden>
+<header class="ust">
+  <div class="marka">Yönetim</div>
+  <div class="markasec" role="group" aria-label="Marka">
+    <button type="button" data-marka="gkc">GKC</button>
+    <button type="button" data-marka="banxtre">Banxtre</button>
+  </div>
+  <nav aria-label="Bölümler">
+    <button type="button" data-sekme="ozet">Özet</button>
+    <button type="button" data-sekme="mesaj">Mesajlar</button>
+    <button type="button" data-sekme="folyo">Folyo</button>
+    <button type="button" data-sekme="proje">Projeler</button>
+    <button type="button" id="cikis">Çıkış</button>
+  </nav>
+</header>
+<main>
+
+<section id="e-ozet">
+  <div class="kartlar" id="o-kartlar"></div>
+  <div class="bolum">
+    <h2>Çalışan sayfaları</h2>
+    <div class="baglantilar">
+      <a class="dugme" href="./" target="_blank" rel="noopener">Fiş</a>
+      <a class="dugme" href="satis.html" target="_blank" rel="noopener">Satış</a>
+      <a class="dugme" href="folyo.html" target="_blank" rel="noopener">Folyo</a>
+    </div>
+    <p class="ipucu">Kim neyi görür: Satış hesabı (sosyal medya, WhatsApp, telefon) satış sayfasını; Eleman hesabı (perakende, fiş, kaplama) fiş ve folyo sayfalarını; Folyo hesabı (kaplamacı) sadece folyo sayfasını açabilir. Ciroyu hiçbir çalışan görmez.</p>
+  </div>
+</section>
+
+<section id="e-mesaj" hidden>
+  <div class="mesaj-duzen">
+    <div class="odalar" id="odalar" role="group" aria-label="Kime"></div>
+    <div class="sohbet">
+      <div class="sohbet-liste" id="sohbet-liste" aria-live="polite"></div>
+      <form class="yaz" id="yaz">
+        <textarea id="yaz-metin" maxlength="2000" aria-label="Mesaj" placeholder="Mesaj yaz…"></textarea>
+        <button class="dugme ana" type="submit" id="yaz-gonder">Gönder</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="e-folyo" hidden>
+  <p class="ipucu" id="f-ozet" style="margin:0 0 10px"></p>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th>Marka / seri</th><th>Renk</th><th>Tür</th><th class="sayi">Parça</th><th class="sayi">Toplam m²</th><th class="sayi">En büyük parça</th></tr></thead>
+      <tbody id="f-liste"></tbody>
+    </table>
+    <div class="bos" id="f-bos" hidden>Stokta parça yok.</div>
+  </div>
+  <p class="ipucu">Parça girişi ve çıkışı <a href="folyo.html" target="_blank" rel="noopener">Folyo sayfasından</a> yapılır.</p>
+</section>
+
+<section id="e-proje" hidden>
+  <div class="bolum"><h2>Daha önce yaptığımız işler</h2><div id="p-liste" class="baglantilar"></div>
+  <p class="ipucu">Bu sayfalar claude.ai hesabında açılır.</p></div>
+</section>
+
+</main>
+</div>
+<div id="tost" role="status" hidden></div>
+
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+firebase.initializeApp(window.FIREBASE_YAPILANDIRMA);
+const auth=firebase.auth(), db=firebase.firestore();
+const SAHIP_POSTA='sahip@banxtre.fis';
+const BOSTA_CIKIS_DK=30; // Bu kadar dakika işlem yapılmazsa otomatik çıkış.
+const TUR_AD={reklam:'Reklam',cast:'Cast'};
+const ODALAR=[
+  {id:'genel',ad:'Herkese duyuru',alt:'Tüm çalışanlar görür'},
+  {id:'satis',ad:'Satış',alt:'Sosyal medya, WhatsApp, telefon'},
+  {id:'eleman',ad:'Eleman',alt:'Perakende, fiş, kaplama'},
+  {id:'folyo',ad:'Folyo',alt:'Kaplamacı'}
+];
+const PROJELER={
+  gkc:[
+    ['Trendyol kampanya ve reklam planı','https://claude.ai/artifact/FctF9yPcX4q5fA6tW2yZWq'],
+    ['Sipariş hazırlama (Hazırlık Masası)','https://claude.ai/artifact/4SJy6jw43CfTRsqieptMJs'],
+    ['Kesim Masası','https://claude.ai/artifact/6aRoVqQJ5somq64KeLS5Ph']
+  ],
+  banxtre:[
+    ['Satış Paneli','https://claude.ai/artifact/9BU1uRoGJZoy5o3DXVxwmE'],
+    ['Sipariş Masası','https://claude.ai/artifact/Vw28Dz55wJUr1TuBVRRBJx'],
+    ['Yazı Stüdyosu (Honda yazı ürün yükleme)','https://claude.ai/artifact/CYf4xcgzvbZJtwgjAW3xNV'],
+    ['Hazırlık Masası','https://claude.ai/artifact/4SJy6jw43CfTRsqieptMJs'],
+    ['Kesim Masası','https://claude.ai/artifact/6aRoVqQJ5somq64KeLS5Ph']
+  ]
+};
+
+/* ---------- Yardımcılar ---------- */
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+const sakla={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let tostZ;function tost(t){const e=$('tost');e.textContent=t;e.hidden=false;clearTimeout(tostZ);tostZ=setTimeout(()=>e.hidden=true,3500);}
+const saat=ms=>{const d=new Date(ms);return d.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});};
+const m2Yaz=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cm=n=>String(n).replace('.',',');
+
+/* ---------- Durum ---------- */
+const S={marka:sakla.get('yon_marka')||'gkc',sekme:sakla.get('yon_sekme')||'ozet',oda:'genel',mesajlar:{},satisChat:[],parcalar:[],abonelikler:[]};
+
+/* ---------- Mesaj verisi ----------
+   genel/eleman/folyo: mesajlar/{oda}/m/{id} = {by,x,at}
+   satis: satış sayfasının kendi yazışması, satis/kayit/chat/{ay}-{owner|staff} = {month,role,items:[{at,by,x,img?}]} */
+function mesajlariAl(){
+  for(const o of ['genel','eleman','folyo']){
+    S.abonelikler.push(db.collection('mesajlar').doc(o).collection('m').orderBy('at','desc').limit(200).onSnapshot(s=>{
+      S.mesajlar[o]=s.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return {id:d.id,ben:v.by==='sahip',kim:v.by==='sahip'?'Sen':(o==='genel'?'':o==='eleman'?'Eleman':'Folyo'),x:v.x||'',ms:v.at&&v.at.toMillis?v.at.toMillis():Date.now()};}).reverse();
+      cizNav();if(S.sekme==='mesaj')cizMesaj();if(S.sekme==='ozet')cizOzet();
+    },e=>console.warn(o,e)));
+  }
+  S.abonelikler.push(db.collection('satis/kayit/chat').onSnapshot(s=>{
+    S.satisChat=s.docs.flatMap(d=>(d.data().items||[]).map(m=>({ben:m.by==='owner',kim:m.by==='owner'?'Sen':'Satış',x:(m.x||'')+(m.img?(m.x?'\n':'')+'[Fotoğraf: satış sayfasında görünür]':''),ms:Date.parse(m.at)||0}))).sort((a,b)=>a.ms-b.ms);
+    S.mesajlar.satis=S.satisChat;
+    cizNav();if(S.sekme==='mesaj')cizMesaj();if(S.sekme==='ozet')cizOzet();
+  },e=>console.warn('satis',e)));
+}
+async function gonder(oda,x){
+  if(oda==='satis'){
+    // Satış sayfasıyla aynı biçim: o ayın yönetici belgesine eklenir.
+    const ay=new Date().toISOString().slice(0,7), ref=db.doc('satis/kayit/chat/'+ay+'-owner');
+    await db.runTransaction(async t=>{const d=await t.get(ref);const items=d.exists?(d.data().items||[]):[];t.set(ref,{month:ay,role:'owner',items:[...items,{at:new Date().toISOString(),by:'owner',x}]});});
+    return;
+  }
+  await db.collection('mesajlar').doc(oda).collection('m').add({by:'sahip',x,at:firebase.firestore.FieldValue.serverTimestamp()});
+}
+const okunduAnahtar=o=>'yon_okundu_'+o;
+function okunmamis(o){const son=Number(sakla.get(okunduAnahtar(o)))||0;return (S.mesajlar[o]||[]).filter(m=>!m.ben&&m.ms>son).length;}
+function okundu(o){const l=S.mesajlar[o]||[];if(l.length)sakla.set(okunduAnahtar(o),String(Math.max(Date.now(),l[l.length-1].ms)));}
+
+/* ---------- Folyo ---------- */
+function folyoAl(){
+  S.abonelikler.push(db.collection('folyolar').where('durum','==','stokta').onSnapshot(s=>{
+    S.parcalar=s.docs.map(d=>d.data());if(S.sekme==='folyo')cizFolyo();if(S.sekme==='ozet')cizOzet();
+  },e=>console.warn('folyo',e)));
+}
+function folyoGrup(){
+  const g=new Map();
+  for(const p of S.parcalar){const k=[p.marka,p.renk,p.tur].join('|');const a=g.get(k)||{marka:p.marka,renk:p.renk,tur:p.tur,adet:0,m2:0,buyuk:null};
+    a.adet++;const alan=(p.en||0)*(p.boy||0)/10000;a.m2+=alan;if(!a.buyuk||alan>a.buyuk.alan)a.buyuk={alan,en:p.en,boy:p.boy};g.set(k,a);}
+  return [...g.values()].sort((a,b)=>String(a.marka).localeCompare(String(b.marka),'tr')||String(a.renk).localeCompare(String(b.renk),'tr'));
+}
+
+/* ---------- Çizim ---------- */
+function cizNav(){
+  document.querySelectorAll('[data-marka]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.marka===S.marka)));
+  document.querySelectorAll('[data-sekme]').forEach(b=>{
+    b.removeAttribute('aria-current');if(b.dataset.sekme===S.sekme)b.setAttribute('aria-current','page');
+    if(b.dataset.sekme==='mesaj'){const n=ODALAR.reduce((a,o)=>a+(o.id===S.oda&&S.sekme==='mesaj'?0:okunmamis(o.id)),0);b.textContent='Mesajlar';if(n)b.append(el('b',null,String(n)));}
+  });
+  for(const s of ['ozet','mesaj','folyo','proje'])$('e-'+s).hidden=s!==S.sekme;
+}
+function kart(deger,ad,bekle){const k=el('div','kart'+(bekle?' bekle':''));k.append(el('div','deger',deger),el('div','ad',ad));return k;}
+function cizOzet(){
+  const k=$('o-kartlar');k.textContent='';
+  const ad=S.marka==='gkc'?'GKC':'Banxtre';
+  if(S.marka==='gkc'){
+    k.append(kart('2. adımda','GKC Trendyol ciro ve sipariş adedi',true));
+  }else{
+    k.append(kart('2. adımda','Banxtre Trendyol ciro ve sipariş adedi',true));
+    k.append(kart('2. adımda','banxtre.com (Shopify) ciro ve sipariş adedi',true));
+  }
+  const okunmayan=ODALAR.reduce((a,o)=>a+okunmamis(o.id),0);
+  k.append(kart(String(okunmayan),'Okunmamış çalışan mesajı'));
+  const top=S.parcalar.reduce((a,p)=>a+(p.en||0)*(p.boy||0)/10000,0);
+  k.append(kart(String(S.parcalar.length),'Stoktaki folyo parçası ('+m2Yaz(top)+' m²)'));
+}
+function cizMesaj(){
+  const od=$('odalar');od.textContent='';
+  for(const o of ODALAR){const b=el('button',null,o.ad);b.type='button';b.setAttribute('aria-pressed',String(o.id===S.oda));
+    const n=o.id===S.oda?0:okunmamis(o.id);if(n)b.append(el('b',null,String(n)));b.append(el('small',null,o.alt));
+    b.onclick=()=>{S.oda=o.id;cizMesaj();cizNav();$('yaz-metin').focus();};od.append(b);}
+  okundu(S.oda);
+  const l=$('sohbet-liste');l.textContent='';const ms=S.mesajlar[S.oda]||[];
+  if(!ms.length)l.append(el('div','bos',S.oda==='genel'?'Henüz duyuru yok. Buraya yazdığını tüm çalışanlar görür.':'Henüz mesaj yok.'));
+  for(const m of ms){const d=el('div','m'+(m.ben?' ben':''));d.append(el('small',null,(m.kim?m.kim+' · ':'')+saat(m.ms)));
+    if(m.id&&S.oda!=='satis'){const s=el('button','sil','Sil');s.type='button';s.onclick=async()=>{if(!confirm('Bu mesaj silinsin mi?'))return;try{await db.collection('mesajlar').doc(S.oda).collection('m').doc(m.id).delete();}catch(e){console.error(e);tost('Silinemedi.');}};d.prepend(s);}
+    d.append(document.createTextNode(m.x));l.append(d);}
+  l.scrollTop=l.scrollHeight;
+  $('yaz-metin').placeholder=S.oda==='genel'?'Tüm çalışanlara duyuru yaz…':'Mesaj yaz…';
+}
+function cizFolyo(){
+  const g=folyoGrup(),t=$('f-liste');t.textContent='';$('f-bos').hidden=g.length>0;
+  const top=g.reduce((a,x)=>a+x.m2,0);$('f-ozet').textContent=S.parcalar.length+' parça, toplam '+m2Yaz(top)+' m² stokta.';
+  for(const x of g){const r=el('tr');
+    r.append(el('td',null,x.marka||'—'),el('td',null,x.renk||'—'),el('td',null,TUR_AD[x.tur]||x.tur||'—'),el('td','sayi',String(x.adet)),el('td','sayi',m2Yaz(x.m2)),el('td','sayi',x.buyuk&&x.buyuk.en?cm(x.buyuk.en)+' × '+cm(x.buyuk.boy)+' cm':'—'));t.append(r);}
+}
+function cizProje(){
+  const p=$('p-liste');p.textContent='';
+  for(const [ad,url] of PROJELER[S.marka]){const a=el('a','dugme',ad);a.href=url;a.target='_blank';a.rel='noopener';p.append(a);}
+}
+function ciz(){cizNav();({ozet:cizOzet,mesaj:cizMesaj,folyo:cizFolyo,proje:cizProje})[S.sekme]();}
+
+/* ---------- Olaylar ---------- */
+document.querySelectorAll('[data-marka]').forEach(b=>b.onclick=()=>{S.marka=b.dataset.marka;sakla.set('yon_marka',S.marka);ciz();});
+document.querySelectorAll('[data-sekme]').forEach(b=>b.onclick=()=>{S.sekme=b.dataset.sekme;sakla.set('yon_sekme',S.sekme);ciz();});
+$('yaz').onsubmit=async e=>{
+  e.preventDefault();const t=$('yaz-metin'),x=t.value.trim();if(!x)return;
+  if(S.oda==='genel'&&!confirm('Bu duyuru tüm çalışanlara gidecek. Gönderilsin mi?'))return;
+  // Kutu hemen boşalır; gönderilemezse yazı geri konur.
+  const oda=S.oda;t.value='';t.focus();
+  try{await gonder(oda,x);}catch(err){console.error(err);if(!t.value)t.value=x;tost(navigator.onLine?'Mesaj gönderilemedi. Sayfayı yenileyip tekrar dene.':'İnternet bağlantısı yok.');}
+};
+$('yaz-metin').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('yaz').requestSubmit();}};
+$('giris').onsubmit=async e=>{
+  e.preventDefault();$('giris-hata').textContent='';$('giris-dugme').disabled=true;
+  try{await auth.signInWithEmailAndPassword(SAHIP_POSTA,$('sifre').value);$('sifre').value='';}
+  catch(err){$('giris-hata').textContent=err&&err.code==='auth/too-many-requests'?'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.':'Şifre yanlış.';}
+  $('giris-dugme').disabled=false;
+};
+$('cikis').onclick=()=>auth.signOut();
+$('yetkisiz-cikis').onclick=()=>auth.signOut();
+
+/* Bir süre işlem yapılmazsa otomatik çıkış. */
+let bostaZ;
+function bostaSay(){clearTimeout(bostaZ);if(auth.currentUser)bostaZ=setTimeout(()=>{auth.signOut();tost('Uzun süre işlem yapılmadığı için çıkış yapıldı.');},BOSTA_CIKIS_DK*60000);}
+['pointerdown','keydown','scroll','visibilitychange'].forEach(t=>addEventListener(t,bostaSay,{passive:true}));
+
+auth.onAuthStateChanged(u=>{
+  S.abonelikler.forEach(f=>f());S.abonelikler=[];S.mesajlar={};S.parcalar=[];
+  const rol=u&&u.email?u.email.split('@')[0]:null;
+  $('giris').hidden=!!u;$('yetkisiz').hidden=!u||rol==='sahip';$('uygulama').hidden=rol!=='sahip';
+  if(!u){$('sifre').focus();clearTimeout(bostaZ);return;}
+  if(rol!=='sahip')return;
+  bostaSay();mesajlariAl();folyoAl();ciz();
+});
+</script>
+</body>
+</html>
