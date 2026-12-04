@@ -82,5 +82,16 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if sahip();
     }
+
+    // GKC Trendyol cirosu: "ciro" hesabı (Windows bilgisayardaki otomatik okuma) yazar, sadece yönetici okur.
+    function sayi(v) { return v is int || v is float; }
+    match /ozet/gkc {
+      allow read: if sahip() || (girdi() && rol() == 'ciro');
+      allow write: if girdi() && rol() == 'ciro'
+        && request.resource.data.keys().hasOnly(['bugun','son7','son30','odeme','okundu'])
+        && sayi(request.resource.data.bugun) && sayi(request.resource.data.son7)
+        && sayi(request.resource.data.son30) && sayi(request.resource.data.odeme)
+        && request.resource.data.okundu == request.time;
+    }
   }
 }
