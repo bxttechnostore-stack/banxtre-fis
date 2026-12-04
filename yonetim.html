@@ -71,6 +71,15 @@ label.alan{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(-
 input[type=password]{width:100%;padding:9px 10px;border:1px solid var(--cizgi);background:#fff;font-size:17px;min-height:44px}
 input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
 .hata-yazi{color:var(--hata);font-size:14px;min-height:1.2em;margin:0}
+/* Siparişler */
+.durum-serit{padding:10px 14px;margin-bottom:14px;border:1px solid var(--cizgi);background:var(--yuzey);font-size:14px}
+.durum-serit.uyari{background:#fff4e0;border-color:#e2b25c;color:#6b4500}
+.renk-kare{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-1px;margin-right:6px}
+.etiket{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border:1px solid currentColor;margin-left:6px;color:var(--ikincil)}
+.uyari-liste{display:flex;flex-direction:column;gap:8px}
+.uyari-liste div{white-space:pre-wrap;font-size:14px;border-left:3px solid var(--kirmizi);padding:4px 10px;background:#fbf3f2}
+.uyari-liste div.cozuldu{border-left-color:var(--tamam);background:#eff7f2}
+.uyari-liste small{display:block;color:var(--ikincil);font-weight:700}
 #tost{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--murekkep);color:#fff;padding:10px 18px;font-weight:700;z-index:9;max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -101,6 +110,7 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
   </div>
   <nav aria-label="Bölümler">
     <button type="button" data-sekme="ozet">Özet</button>
+    <button type="button" data-sekme="siparis">Siparişler</button>
     <button type="button" data-sekme="mesaj">Mesajlar</button>
     <button type="button" data-sekme="folyo">Folyo</button>
     <button type="button" data-sekme="proje">Projeler</button>
@@ -120,6 +130,27 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
     </div>
     <p class="ipucu">Kim neyi görür: Satış hesabı (sosyal medya, WhatsApp, telefon) satış sayfasını; Eleman hesabı (perakende, fiş, kaplama) fiş ve folyo sayfalarını; Folyo hesabı (kaplamacı) sadece folyo sayfasını açabilir. Ciroyu hiçbir çalışan görmez.</p>
   </div>
+</section>
+
+<section id="e-siparis" hidden>
+  <div class="durum-serit" id="s-durum"></div>
+  <div class="bolum"><h2>Uyarılar</h2><div class="uyari-liste" id="s-uyari"></div></div>
+  <h2 class="ipucu" style="margin:0 0 6px;font-weight:800;color:var(--murekkep)">Kesim bekleyen işler</h2>
+  <div class="tablo-kap">
+    <table><thead><tr><th>Renk</th><th class="sayi">Kalan parça</th><th>Siparişler</th><th>Geldi</th></tr></thead><tbody id="s-bekleyen"></tbody></table>
+    <div class="bos" id="s-bekleyen-bos" hidden>Kesim bekleyen iş yok.</div>
+  </div>
+  <h2 class="ipucu" style="margin:0 0 6px;font-weight:800;color:var(--murekkep)">Baskı işleri (plotter dışı)</h2>
+  <div class="tablo-kap">
+    <table><thead><tr><th>Sipariş</th><th>Barkod</th><th>Geldi</th></tr></thead><tbody id="s-baski"></tbody></table>
+    <div class="bos" id="s-baski-bos" hidden>Son 3 günde baskı işi yok.</div>
+  </div>
+  <h2 class="ipucu" style="margin:0 0 6px;font-weight:800;color:var(--murekkep)">Biten kesimler (son 3 gün)</h2>
+  <div class="tablo-kap">
+    <table><thead><tr><th>Renk</th><th>Siparişler</th><th>Nasıl</th><th>Bitti</th></tr></thead><tbody id="s-biten"></tbody></table>
+    <div class="bos" id="s-biten-bos" hidden>Son 3 günde biten kesim yok.</div>
+  </div>
+  <p class="ipucu">Bu bilgiler dükkândaki bilgisayarda açık olan Hazırlık ekranından gelir (2 dakikada bir). Trendyol siparişleri o bilgisayarda zamanlanmış görevle okunur; sadece "Yeni" siparişler alınır.</p>
 </section>
 
 <section id="e-mesaj" hidden>
@@ -241,14 +272,58 @@ function folyoGrup(){
   return [...g.values()].sort((a,b)=>String(a.marka).localeCompare(String(b.marka),'tr')||String(a.renk).localeCompare(String(b.renk),'tr'));
 }
 
+/* ---------- Siparişler ----------
+   pano/hazirlik = {json, by, at}: dükkândaki Hazırlık ekranının (gkc_motor/motor/hazirlik.py) gönderdiği özet. */
+const PANO_ESKI_DK=15; // Bundan eski özet: Hazırlık ekranı kapalı olabilir.
+function panoAl(){
+  S.abonelikler.push(db.collection('pano').doc('hazirlik').onSnapshot(d=>{
+    S.pano=null;S.panoMs=0;
+    if(d.exists){const v=d.data({serverTimestamps:'estimate'});try{S.pano=JSON.parse(v.json||'null');}catch(e){console.warn('pano',e);}
+      S.panoMs=v.at&&v.at.toMillis?v.at.toMillis():0;}
+    S.panoYuklendi=true;cizNav();if(S.sekme==='siparis')cizSiparis();if(S.sekme==='ozet')cizOzet();
+  },e=>{console.warn('pano',e);S.panoYuklendi=true;S.panoHata=true;if(S.sekme==='siparis')cizSiparis();}));
+}
+const panoEski=()=>!S.panoMs||Date.now()-S.panoMs>PANO_ESKI_DK*60000;
+const damgaYaz=z=>{const m=/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/.exec(z||'');return m?m[3]+'.'+m[2]+' '+m[4]+':'+m[5]:'—';};
+const isoYaz=z=>{const t=Date.parse(z||'');return isNaN(t)?'—':saat(t);};
+// Sorunlu satırlar + en son uyarı (çözüldü değilse ve son 24 saatteyse) rozette sayılır.
+const uyariSayisi=()=>{const p=S.pano;if(!p)return 0;const d=(p.dikkat||[])[0];
+  const yeni=d&&!/^COZULDU/i.test(d.metin)&&Date.now()-Date.parse(String(d.zaman).replace(' ','T'))<864e5;
+  return (p.sorun||[]).length+(yeni?1:0);};
+function satirlar(tb,bos,liste,hucre){$(tb).textContent='';$(bos).hidden=liste.length>0;for(const x of liste){const r=el('tr');r.append(...hucre(x));$(tb).append(r);}}
+function cizSiparis(){
+  const p=S.pano||{}, ds=$('s-durum');
+  if(!S.panoYuklendi){ds.className='durum-serit';ds.textContent='Yükleniyor…';}
+  else if(S.panoHata){ds.className='durum-serit uyari';ds.textContent='Sipariş özeti okunamadı (izin ya da bağlantı sorunu).';}
+  else if(!S.pano){ds.className='durum-serit uyari';ds.textContent='Henüz özet gelmedi. Dükkândaki bilgisayarda Hazırlık ekranını (motor\\hazirlik.bat) açıp giriş yapın.';}
+  else{ds.className='durum-serit'+(panoEski()?' uyari':'');
+    ds.textContent='Son güncelleme: '+saat(S.panoMs)+(panoEski()?' — Hazırlık ekranı kapalı olabilir, bilgiler eski.':'')+
+      ' · Son Trendyol okuması: '+isoYaz(p.son_okuma)+(p.deneme?' · DENEME MODU':'');}
+  const u=$('s-uyari');u.textContent='';
+  const uy=[...(p.sorun||[]).map(s=>({z:damgaYaz(s.zaman),t:'#'+s.no+' '+s.barkod+': '+s.neden})),
+            ...(p.dikkat||[]).map(d=>({z:d.zaman,t:d.metin,ok:/^COZULDU/i.test(d.metin)}))];
+  if(!uy.length)u.append(el('p','ipucu','Uyarı yok.'));
+  for(const x of uy){const d=el('div',x.ok?'cozuldu':'');d.append(el('small',null,x.z),document.createTextNode(x.t));u.append(d);}
+  satirlar('s-bekleyen','s-bekleyen-bos',p.bekleyen||[],x=>{const r=el('td');const k=el('span','renk-kare');k.style.background=x.renk_hex||'#333';r.append(k,document.createTextNode(x.renk));
+    return [r,el('td','sayi',x.parca_sayisi+(x.toplam_parca&&x.toplam_parca!==x.parca_sayisi?' / '+x.toplam_parca:'')),
+      el('td',null,(x.siparisler||[]).map(s=>'#'+s.no+' '+s.barkod+(s.adet>1?' ×'+s.adet:'')+(s.not?' (not: '+s.not+')':'')).join('\n')),el('td',null,damgaYaz(x.zaman))];});
+  satirlar('s-baski','s-baski-bos',p.baski||[],x=>[el('td',null,'#'+x.no),el('td',null,x.barkod),el('td',null,damgaYaz(x.zaman))]);
+  satirlar('s-biten','s-biten-bos',p.biten||[],x=>{const r=el('td');const k=el('span','renk-kare');k.style.background=x.renk_hex||'#333';r.append(k,document.createTextNode(x.renk));
+    const nasil=el('td',null,x.elle?'Elle kesildi':x.rulo?'Rulodan':x.parca_no?'#'+x.parca_no+' parçadan':'Sistemden');
+    if(x.deneme)nasil.append(el('span','etiket','deneme'));if(x.elle)nasil.title=x.not||'';
+    return [r,el('td',null,(x.siparisler||[]).map(s=>'#'+s).join(', ')||'—'),nasil,el('td',null,isoYaz(x.bitti))];});
+  document.querySelectorAll('#s-bekleyen td:nth-child(3)').forEach(td=>td.style.whiteSpace='pre-line');
+}
+
 /* ---------- Çizim ---------- */
 function cizNav(){
   document.querySelectorAll('[data-marka]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.marka===S.marka)));
   document.querySelectorAll('[data-sekme]').forEach(b=>{
     b.removeAttribute('aria-current');if(b.dataset.sekme===S.sekme)b.setAttribute('aria-current','page');
     if(b.dataset.sekme==='mesaj'){const n=ODALAR.reduce((a,o)=>a+(o.id===S.oda&&S.sekme==='mesaj'?0:okunmamis(o.id)),0);b.textContent='Mesajlar';if(n)b.append(el('b',null,String(n)));}
+    if(b.dataset.sekme==='siparis'){const n=((S.pano&&S.pano.bekleyen)||[]).length+uyariSayisi();b.textContent='Siparişler';if(n)b.append(el('b',null,String(n)));}
   });
-  for(const s of ['ozet','mesaj','folyo','proje'])$('e-'+s).hidden=s!==S.sekme;
+  for(const s of ['ozet','siparis','mesaj','folyo','proje'])$('e-'+s).hidden=s!==S.sekme;
 }
 function kart(deger,ad,bekle){const k=el('div','kart'+(bekle?' bekle':''));k.append(el('div','deger',deger),el('div','ad',ad));return k;}
 function cizOzet(){
@@ -257,6 +332,10 @@ function cizOzet(){
   k.append(kart(String(okunmayan),'Okunmamış çalışan mesajı'));
   const top=S.parcalar.reduce((a,p)=>a+(p.en||0)*(p.boy||0)/10000,0);
   k.append(kart(String(S.parcalar.length),'Stoktaki folyo parçası ('+m2Yaz(top)+' m²)'));
+  if(!S.panoYuklendi)k.append(kart('…','Kesim bekleyen iş',true));
+  else if(!S.pano)k.append(kart('Bilgi yok','Kesim bekleyen iş (Hazırlık ekranı hiç bağlanmadı)',true));
+  else{const kb=kart(String((S.pano.bekleyen||[]).length),'Kesim bekleyen iş'+(panoEski()?' (bilgi eski: '+saat(S.panoMs)+')':''));
+    kb.style.cursor='pointer';kb.onclick=()=>{S.sekme='siparis';sakla.set('yon_sekme',S.sekme);ciz();};k.append(kb);}
 }
 function cizMesaj(){
   const od=$('odalar');od.textContent='';
@@ -282,7 +361,7 @@ function cizProje(){
   const p=$('p-liste');p.textContent='';
   for(const [ad,url] of PROJELER[S.marka]){const a=el('a','dugme',ad);a.href=url;a.target='_blank';a.rel='noopener';p.append(a);}
 }
-function ciz(){cizNav();({ozet:cizOzet,mesaj:cizMesaj,folyo:cizFolyo,proje:cizProje})[S.sekme]();}
+function ciz(){cizNav();({ozet:cizOzet,siparis:cizSiparis,mesaj:cizMesaj,folyo:cizFolyo,proje:cizProje})[S.sekme]();}
 
 /* ---------- Olaylar ---------- */
 document.querySelectorAll('[data-marka]').forEach(b=>b.onclick=()=>{S.marka=b.dataset.marka;sakla.set('yon_marka',S.marka);ciz();});
@@ -310,12 +389,12 @@ function bostaSay(){clearTimeout(bostaZ);if(auth.currentUser)bostaZ=setTimeout((
 ['pointerdown','keydown','scroll','visibilitychange'].forEach(t=>addEventListener(t,bostaSay,{passive:true}));
 
 auth.onAuthStateChanged(u=>{
-  S.abonelikler.forEach(f=>f());S.abonelikler=[];S.mesajlar={};S.parcalar=[];
+  S.abonelikler.forEach(f=>f());S.abonelikler=[];S.mesajlar={};S.parcalar=[];S.pano=null;S.panoMs=0;S.panoYuklendi=false;S.panoHata=false;
   const rol=u&&u.email?u.email.split('@')[0]:null;
   $('giris').hidden=!!u;$('yetkisiz').hidden=!u||rol==='sahip';$('uygulama').hidden=rol!=='sahip';
   if(!u){$('sifre').focus();clearTimeout(bostaZ);return;}
   if(rol!=='sahip')return;
-  bostaSay();mesajlariAl();folyoAl();ciz();
+  bostaSay();mesajlariAl();folyoAl();panoAl();ciz();
 });
 </script>
 </body>

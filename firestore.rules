@@ -65,6 +65,15 @@ service cloud.firestore {
       allow write: if folyocu() && request.resource.data.keys().hasOnly(['markalar']) && request.resource.data.markalar is list;
     }
 
+    // Sipariş/kesim özeti: dükkândaki Hazırlık ekranı (eleman, folyo ya da yönetici girişiyle) yazar, yönetim sayfası okur.
+    match /pano/hazirlik {
+      allow read: if sahip();
+      allow write: if folyocu()
+        && request.resource.data.keys().hasOnly(['json','by','at'])
+        && request.resource.data.json is string && request.resource.data.json.size() <= 200000
+        && request.resource.data.by == rol() && request.resource.data.at == request.time;
+    }
+
     // Mesajlar: yönetici herkese duyuru (genel) ve eleman/folyo ile birebir yazışır.
     // Satış çalışanı birebir yazışmayı kendi sayfasındaki Mesaj sekmesinden yapar; burada sadece duyuruları okur.
     function mesajAlanlari() {
