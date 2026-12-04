@@ -111,6 +111,7 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
 
 <section id="e-ozet">
   <div class="kartlar" id="o-kartlar"></div>
+  <p class="ipucu" id="o-ciro-not" style="margin:-6px 0 14px"></p>
   <div class="bolum">
     <h2>Çalışan sayfaları</h2>
     <div class="baglantilar">
@@ -119,6 +120,14 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{
       <a class="dugme" href="folyo.html" target="_blank" rel="noopener">Folyo</a>
     </div>
     <p class="ipucu">Kim neyi görür: Satış hesabı (sosyal medya, WhatsApp, telefon) satış sayfasını; Eleman hesabı (perakende, fiş, kaplama) fiş ve folyo sayfalarını; Folyo hesabı (kaplamacı) sadece folyo sayfasını açabilir. Ciroyu hiçbir çalışan görmez.</p>
+  </div>
+  <div class="bolum" id="o-ciro-hesap">
+    <h2>Ciro okuma hesabı</h2>
+    <p class="ipucu" style="margin:0 0 8px">Windows bilgisayardaki otomatik okuma, GKC cirosunu bu hesapla yazar. Bu hesap sadece ciroyu yazabilir; fişleri, mesajları ve stoğu göremez. Bir kez kurman yeterli.</p>
+    <form id="ciro-kur" class="baglantilar" style="align-items:end">
+      <label class="alan" style="flex:1 1 200px">Yeni şifre (en az 8 karakter)<input type="password" id="ciro-sifre" minlength="8" autocomplete="new-password" required></label>
+      <button class="dugme" type="submit">Hesabı kur</button>
+    </form>
   </div>
 </section>
 
@@ -229,6 +238,10 @@ function okunmamis(o){const son=Number(sakla.get(okunduAnahtar(o)))||0;return (S
 function okundu(o){const l=S.mesajlar[o]||[];if(l.length)sakla.set(okunduAnahtar(o),String(Math.max(Date.now(),l[l.length-1].ms)));}
 
 /* ---------- Folyo ---------- */
+function ciroAl(){
+  S.abonelikler.push(db.doc('ozet/gkc').onSnapshot(d=>{S.ciro=d.exists?d.data():null;if(S.sekme==='ozet')cizOzet();},e=>console.warn('ciro',e)));
+}
+const para=n=>typeof n==='number'?n.toLocaleString('tr-TR',{maximumFractionDigits:2})+' ₺':'—';
 function folyoAl(){
   S.abonelikler.push(db.collection('folyolar').where('durum','==','stokta').onSnapshot(s=>{
     S.parcalar=s.docs.map(d=>d.data());if(S.sekme==='folyo')cizFolyo();if(S.sekme==='ozet')cizOzet();
@@ -253,13 +266,18 @@ function cizNav(){
 function kart(deger,ad,bekle){const k=el('div','kart'+(bekle?' bekle':''));k.append(el('div','deger',deger),el('div','ad',ad));return k;}
 function cizOzet(){
   const k=$('o-kartlar');k.textContent='';
-  const ad=S.marka==='gkc'?'GKC':'Banxtre';
   if(S.marka==='gkc'){
-    k.append(kart('2. adımda','GKC Trendyol ciro ve sipariş adedi',true));
-  }else{
-    k.append(kart('2. adımda','Banxtre Trendyol ciro ve sipariş adedi',true));
-    k.append(kart('2. adımda','banxtre.com (Shopify) ciro ve sipariş adedi',true));
-  }
+    const c=S.ciro;
+    if(c&&c.okundu){
+      const ne=c.okundu.toDate(),eski=Date.now()-ne.getTime()>3*3600000;
+      const zaman=ne.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      k.append(kart(para(c.bugun),'GKC Trendyol bugün'),kart(para(c.son7),'Son 7 gün'),kart(para(c.son30),'Son 30 gün'),kart(para(c.odeme),'Gelecek ödeme'));
+      $('o-ciro-not').textContent='Trendyol satıcı panelinden saatte bir okunur. Son okuma: '+zaman+(eski?' (3 saatten eski, Windows bilgisayar ya da okuma durmuş olabilir)':'');
+    }else{
+      k.append(kart('Bekleniyor','GKC Trendyol cirosu',true));
+      $('o-ciro-not').textContent='Henüz okuma yok. Saatlik okuma başlayınca burada görünür.';
+    }
+  }else{$('o-ciro-not').textContent='';}
   const okunmayan=ODALAR.reduce((a,o)=>a+okunmamis(o.id),0);
   k.append(kart(String(okunmayan),'Okunmamış çalışan mesajı'));
   const top=S.parcalar.reduce((a,p)=>a+(p.en||0)*(p.boy||0)/10000,0);
@@ -309,6 +327,13 @@ $('giris').onsubmit=async e=>{
   $('giris-dugme').disabled=false;
 };
 $('cikis').onclick=()=>auth.signOut();
+$('ciro-kur').onsubmit=async e=>{
+  e.preventDefault();const p=$('ciro-sifre').value;if(p.length<8)return tost('Şifre en az 8 karakter olmalı.');
+  // Yöneticinin oturumu kapanmasın diye hesap ayrı bir bağlantıyla kurulur.
+  const app=firebase.apps.find(a=>a.name==='kurulum')||firebase.initializeApp(window.FIREBASE_YAPILANDIRMA,'kurulum');
+  try{await app.auth().createUserWithEmailAndPassword('ciro@banxtre.fis',p);await app.auth().signOut();$('ciro-sifre').value='';tost('Ciro hesabı kuruldu. Şifreyi Windows bilgisayardaki ciro sayfasında bir kez gir.');}
+  catch(err){console.error(err);tost(err&&err.code==='auth/email-already-in-use'?'Ciro hesabı zaten kurulu.':'Hesap kurulamadı.');}
+};
 $('yetkisiz-cikis').onclick=()=>auth.signOut();
 
 /* Bir süre işlem yapılmazsa otomatik çıkış. */
@@ -322,7 +347,7 @@ auth.onAuthStateChanged(u=>{
   $('giris').hidden=!!u;$('yetkisiz').hidden=!u||rol==='sahip';$('uygulama').hidden=rol!=='sahip';
   if(!u){$('sifre').focus();clearTimeout(bostaZ);return;}
   if(rol!=='sahip')return;
-  bostaSay();mesajlariAl();folyoAl();ciz();
+  bostaSay();mesajlariAl();folyoAl();ciroAl();ciz();
 });
 </script>
 </body>
